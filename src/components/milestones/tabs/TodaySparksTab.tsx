@@ -212,7 +212,7 @@ export function TodaySparksTab({
       points,
       estimatedMinutes,
       completed: false,
-      linkedWeeklyGoalId: linkedWeeklyGoalId || undefined,
+      linkedWeeklyGoalId: weeklyGoals.some((w) => w.id === linkedWeeklyGoalId) ? linkedWeeklyGoalId : undefined,
       subtasks: [],
     });
 
@@ -819,7 +819,7 @@ export function TodaySparksTab({
                 Link to Weekly Sprint Goal (Optional):
               </label>
               <select
-                value={linkedWeeklyGoalId}
+                value={weeklyGoals.some((w) => w.id === linkedWeeklyGoalId) ? linkedWeeklyGoalId : ""}
                 onChange={(e) => setLinkedWeeklyGoalId(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs font-subheading text-slate-300 focus:outline-none focus:border-amber-400"
               >

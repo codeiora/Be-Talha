@@ -83,7 +83,7 @@ export function AmukhtaDiligenceCards({
             </span>
           </div>
           <p className="text-xs font-bengali text-slate-300 mt-1">
-            আপনার মুখস্থ অংশের {averageHealth}% জ্যোতি বর্তমানে সতেজ ও প্রজ্বলিত।
+            {averageHealth}% of your memorized portion is currently fresh and glowing.
           </p>
         </div>
 
@@ -141,7 +141,7 @@ export function AmukhtaDiligenceCards({
             </span>
           </div>
           <p className="text-xs font-bengali text-slate-300 mt-1">
-            টানা {streakData.currentStreak} দিন আমোখতা রিভিশনের ধারাবাহিকতা অক্ষুণ্ণ রয়েছে।
+            Your amukhta revision streak has held for {streakData.currentStreak} days in a row.
           </p>
         </div>
 
@@ -150,12 +150,12 @@ export function AmukhtaDiligenceCards({
           {revisedToday ? (
             <div className="flex items-center gap-2 text-xs font-badge text-emerald-400">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>আজকের রিভিশন সম্পন্ন! স্ট্রিক সুরক্ষিত আছে।</span>
+              <span>Today's revision is done! Your streak is safe.</span>
             </div>
           ) : (
             <div className="flex items-center gap-2 text-xs font-badge text-rose-300 bg-rose-950/40 p-2 rounded-xl border border-rose-500/30">
               <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400 animate-pulse" />
-              <span>সতর্কতা: আলো অক্ষুণ্ণ রাখতে আজ অন্তত ১টি সূরা রিভিশন দিন!</span>
+              <span>Warning: revise at least 1 surah today to keep the light alive!</span>
             </div>
           )}
         </div>
@@ -182,15 +182,15 @@ export function AmukhtaDiligenceCards({
             </span>
           </div>
           <p className="text-xs font-bengali text-slate-300 mt-1">
-            মোট {distinctParas} টি পারা এবং {totalAyahs} টি সংরক্ষিত আয়াত।
+            {distinctParas} juz in total and {totalAyahs} ayahs preserved.
           </p>
         </div>
 
         {/* Revisions Count Summary */}
         <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs font-badge text-slate-400">
-          <span>সর্বমোট রিভিশন সাইকেল:</span>
+          <span>Total revision cycles:</span>
           <span className="text-cyan-300 font-bold">
-            {streakData.totalRevisionsCount} বার
+            {streakData.totalRevisionsCount} times
           </span>
         </div>
       </div>

@@ -25,6 +25,9 @@ export interface ConstellationMilestone {
   targetHorizon: string; // e.g. "2026-2027"
   notes?: string;
   isCustom?: boolean;
+  progress?: number; // 0-100, drives how bright a not-yet-complete star glows
+  year?: number;
+  targetQuarter?: string;
 }
 
 export interface ConstellationConnection {

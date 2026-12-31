@@ -105,7 +105,7 @@ export function PillarsHubCards({
                     Sabaq
                   </h3>
                   <span className="text-xs font-bengali text-emerald-400/90 block">
-                    (সবক - প্রতিদিনের নতুন পাঠ)
+                    (Sabaq: the new lesson each day)
                   </span>
                 </div>
               </div>
@@ -205,7 +205,7 @@ export function PillarsHubCards({
           >
             {/* Background Calligraphy Watermark */}
             <div className="absolute -bottom-4 -right-2 text-8xl font-serif text-amber-400/[0.04] group-hover:text-amber-400/[0.08] select-none pointer-events-none transition-all duration-500">
-              আমুখতা
+              Amukhta
             </div>
 
             {/* Top row: Pillar ID & Status Pill */}
@@ -237,7 +237,7 @@ export function PillarsHubCards({
                     Amukhta (Daur)
                   </h3>
                   <span className="text-xs font-bengali text-amber-400/90 block">
-                    (আমোখতা / দওর - নিভু নিভু তারার রিভিশন)
+                    (Amukhta / Dawr: revising the fading stars)
                   </span>
                 </div>
               </div>
@@ -300,7 +300,7 @@ export function PillarsHubCards({
                     Takrar
                   </h3>
                   <span className="text-xs font-bengali text-purple-400/90 block">
-                    (তাকরার - গভীর আত্মস্থকরণ ও পুনরাবৃত্তি)
+                    (Takrar: deep repetition to make it stick)
                   </span>
                 </div>
               </div>
@@ -358,7 +358,7 @@ export function PillarsHubCards({
                     Mutashabihaat
                   </h3>
                   <span className="text-xs font-bengali text-rose-400/90 block">
-                    (মুতাশাবিহাত - বিভ্রান্তিকর সদৃশ আয়াত)
+                    (Mutashabihaat: confusingly similar ayahs)
                   </span>
                 </div>
               </div>

@@ -123,19 +123,19 @@ export interface DailyNoteEntry {
   id: string;
   dateKey: string; // "YYYY-MM-DD"
 
-  // 1. Morning Intent (পর্ব ১: সকালের সংকল্প)
-  coreFocus: string; // The North Star (প্রধান একক লক্ষ্য)
-  stateOfHeart?: StateOfHeartType; // রূহানী আবহাওয়া
-  spiritualAnchor?: string; // রূহানী প্রস্তুতি ও বিশেষ দুআ
+  // 1. Morning Intent
+  coreFocus: string; // The North Star (one main goal)
+  stateOfHeart?: StateOfHeartType; // State of heart
+  spiritualAnchor?: string; // Spiritual preparation & special dua
 
-  // 2. Evening Reflection (পর্ব ২: রাতের মোরাকাবা)
+  // 2. Evening Reflection
   realityCheckStatus?: "achieved" | "partial" | "missed"; // The Reality Check
   realityCheckNotes?: string;
-  theEclipse?: string; // The Eclipse (হোঁচট খাওয়ার জায়গা / নফসের ফাঁদ)
-  tomorrowsOrbit?: string; // Tomorrow's Orbit (আগামীকালের প্রতিজ্ঞা)
+  theEclipse?: string; // The Eclipse (where I stumbled)
+  tomorrowsOrbit?: string; // Tomorrow's Orbit (pledge)
 
   // 3. Divine Companions
-  ayahReminder: string; // ঐশী বাণী / আয়াত
+  ayahReminder: string; // Ayah reminder
   ayahSource?: string;
 
   // 4. Daily Shukr & Particles
@@ -162,6 +162,20 @@ export interface WeeklySprintGoal {
   notes?: string;
 }
 
+// ----- Monthly Orbits (monthly targets) -----
+export type OrbitLayer = "anchor" | "horizon" | "crucible";
+export type OrbitMeasure = "count" | "checklist";
+export type MomentumWeight = "light" | "medium" | "heavy";
+// Outcome set during the month-end Eclipse Review
+export type OrbitReviewStatus = "archived" | "carried" | "released";
+
+export interface OrbitStep {
+  id: string;
+  title: string;
+  done: boolean;
+  doneAt?: number;
+}
+
 export interface MonthlyOrbitGoal {
   id: string;
   title: string;
@@ -169,10 +183,26 @@ export interface MonthlyOrbitGoal {
   month: number; // 0-11
   year: number;
   completed: boolean;
-  progress: number; // 0 to 100%
+  progress: number; // 0 to 100% (always derived from count/steps)
   linkedYearlyGoalId?: string;
   createdAt: number;
   notes?: string;
+
+  // v2 fields (older saved goals are migrated on load)
+  layer?: OrbitLayer;
+  measure?: OrbitMeasure;
+  target?: number; // count measure: goal number (e.g. 4 books)
+  current?: number; // count measure: manual count so far
+  unit?: string; // count measure: optional label (e.g. "books", "%")
+  steps?: OrbitStep[]; // checklist measure
+  weight?: MomentumWeight;
+  isPrimary?: boolean; // pinned as Primary Focus
+  updatedAt?: number; // last real progress change
+  lastPulseAt?: number; // last Gravity Link pulse from a weekly sprint
+  reviewStatus?: OrbitReviewStatus;
+  reviewedAt?: number;
+  lesson?: string; // note written when released to the Crucible
+  carriedFromId?: string; // the orbit this one was carried over from
 }
 
 export interface YearlyHorizonGoal {

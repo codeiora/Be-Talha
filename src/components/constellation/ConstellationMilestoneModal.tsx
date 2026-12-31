@@ -1,54 +1,28 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  ConstellationMilestone,
-} from "@/types/constellation";
-import {
-  X,
-  Star,
-  Sparkles,
-  CheckCircle2,
-  Calendar,
-  Trash2,
-  Save,
-  MessageSquare,
-} from "lucide-react";
+import { ConstellationMilestone } from "@/types/constellation";
+import { X, Star, Sparkles, Calendar, ArrowUpRight } from "lucide-react";
 
 interface ConstellationMilestoneModalProps {
   milestone: ConstellationMilestone | null;
   isOpen: boolean;
   onClose: () => void;
-  onToggleComplete: (id: string) => void;
-  onSaveNotes: (id: string, notes: string) => void;
-  onDeleteMilestone?: (id: string) => void;
+  yearlyHref?: string;
 }
 
 export function ConstellationMilestoneModal({
   milestone,
   isOpen,
   onClose,
-  onToggleComplete,
-  onSaveNotes,
-  onDeleteMilestone,
+  yearlyHref,
 }: ConstellationMilestoneModalProps) {
-  const [notes, setNotes] = useState("");
-  const [isSavedRecently, setIsSavedRecently] = useState(false);
-
-  useEffect(() => {
-    if (milestone) {
-      setNotes(milestone.notes || "");
-    }
-  }, [milestone]);
-
   if (!isOpen || !milestone) return null;
 
-  const handleSaveNotes = () => {
-    onSaveNotes(milestone.id, notes);
-    setIsSavedRecently(true);
-    setTimeout(() => setIsSavedRecently(false), 2000);
-  };
+  const pct = Math.round(milestone.progress ?? (milestone.completed ? 100 : 0));
+  const isApex = milestone.wingSection === "apex";
 
   return (
     <AnimatePresence>
@@ -103,104 +77,63 @@ export function ConstellationMilestoneModal({
             {milestone.description}
           </p>
 
-          {/* Meta Info Pill Row */}
-          <div className="flex flex-wrap items-center gap-2.5 mb-6 text-xs font-mono">
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950/60 border border-white/5 text-slate-300">
-              <Calendar className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Horizon: {milestone.targetHorizon}</span>
+          {/* Progress */}
+          <div className="mb-5">
+            <div className="flex items-center justify-between text-xs font-mono mb-1.5">
+              <span className="text-slate-400">{isApex ? "Overall Radiance" : "Yearly Progress"}</span>
+              <span className={milestone.completed ? "text-amber-300 font-bold" : "text-cyan-300 font-bold"}>{pct}%</span>
             </div>
-
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950/60 border border-white/5 text-amber-300">
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              <span>Radiance: Magnitude {milestone.magnitude}</span>
-            </div>
-
-            {milestone.completedAt && (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>
-                  Ignited:{" "}
-                  {new Date(milestone.completedAt).toLocaleDateString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  })}
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* Notes & Reflection Section */}
-          <div className="mb-6">
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-xs font-mono text-slate-400 flex items-center gap-1.5">
-                <MessageSquare className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Personal Reflection & Milestone Notes</span>
-              </label>
-              {isSavedRecently && (
-                <span className="text-[10px] font-mono text-emerald-400">
-                  Saved successfully!
-                </span>
-              )}
-            </div>
-            <textarea
-              rows={3}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Record your personal reflection, progress, or insights on this milestone..."
-              className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-950/80 border border-white/10 rounded-xl text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-cyan-400/60 transition resize-none"
-            />
-            <div className="flex justify-end mt-2">
-              <button
-                type="button"
-                onClick={handleSaveNotes}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-mono transition"
-              >
-                <Save className="w-3 h-3" />
-                <span>Save Notes</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Action Footer */}
-          <div className="flex items-center justify-between gap-3 pt-4 border-t border-white/10">
-            {milestone.isCustom && onDeleteMilestone ? (
-              <button
-                type="button"
-                onClick={() => {
-                  onDeleteMilestone(milestone.id);
-                  onClose();
-                }}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 border border-rose-500/20 text-xs font-mono transition"
-              >
-                <Trash2 className="w-4 h-4" />
-                <span>Delete Star</span>
-              </button>
-            ) : (
-              <div />
-            )}
-
-            <button
-              type="button"
-              onClick={() => onToggleComplete(milestone.id)}
-              className={`flex items-center gap-2 px-6 py-3 rounded-2xl text-xs sm:text-sm font-semibold tracking-wide transition shadow-lg ${
-                milestone.completed
-                  ? "bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30"
-                  : "bg-gradient-to-r from-cyan-500 via-sky-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-cyan-500/30"
-              }`}
-            >
-              <Star
-                className={`w-4 h-4 ${
+            <div className="w-full h-2 rounded-full bg-slate-950 border border-white/5 overflow-hidden">
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{ width: `${pct}%` }}
+                transition={{ duration: 0.6, ease: "easeOut" }}
+                className={`h-full rounded-full ${
                   milestone.completed
-                    ? "text-amber-400 fill-amber-400"
-                    : "text-white"
+                    ? "bg-gradient-to-r from-amber-400 to-yellow-300"
+                    : "bg-gradient-to-r from-cyan-500 via-sky-400 to-amber-300"
                 }`}
               />
-              <span>
-                {milestone.completed ? "Mark Dormant" : "Ignite Star"}
-              </span>
-            </button>
+            </div>
           </div>
+
+          {/* Meta Info Pill Row */}
+          <div className="flex flex-wrap items-center gap-2.5 text-xs font-mono">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950/60 border border-white/5 text-slate-300">
+              <Calendar className="w-3.5 h-3.5 text-cyan-400" />
+              <span>{milestone.targetHorizon}</span>
+            </div>
+
+            {milestone.targetQuarter && (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950/60 border border-white/5 text-slate-300">
+                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <span>{milestone.targetQuarter}</span>
+              </div>
+            )}
+
+            <div
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border ${
+                milestone.completed
+                  ? "bg-amber-500/15 border-amber-500/30 text-amber-300"
+                  : "bg-slate-950/60 border-white/5 text-slate-400"
+              }`}
+            >
+              <Star className={`w-3.5 h-3.5 ${milestone.completed ? "fill-amber-300" : ""}`} />
+              <span>{milestone.completed ? "★ Ignited Star" : pct > 0 ? "Rising Star" : "○ Dormant Star"}</span>
+            </div>
+          </div>
+
+          {yearlyHref && (
+            <div className="mt-5 flex justify-end">
+              <Link
+                href={yearlyHref}
+                className="inline-flex items-center gap-1 text-[11px] font-mono text-slate-500 hover:text-cyan-300 transition"
+              >
+                <span>Yearly Pillars</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          )}
         </motion.div>
       </div>
     </AnimatePresence>

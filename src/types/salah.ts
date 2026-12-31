@@ -7,7 +7,6 @@ export interface PrayerDefinition {
   key: PrayerKey;
   bengaliName: string;
   englishName: string;
-  defaultTimeRange: string;
   meaning: string;
   hadithSnippet: string;
   color: string;
@@ -19,7 +18,6 @@ export const MAIN_PRAYERS: PrayerDefinition[] = [
     key: "fajr",
     bengaliName: "Fajr",
     englishName: "Fajr (Dawn)",
-    defaultTimeRange: "04:30 - 05:50",
     meaning: "The first light of day and spiritual roots. Begins at the crack of dawn.",
     hadithSnippet: "Whoever prays the Fajr prayer is in the protection and custody of Allah.",
     color: "from-emerald-500/20 to-teal-500/10 text-emerald-300",
@@ -29,7 +27,6 @@ export const MAIN_PRAYERS: PrayerDefinition[] = [
     key: "dhuhr",
     bengaliName: "Zuhr",
     englishName: "Zuhr (Midday)",
-    defaultTimeRange: "11:45 - 03:30",
     meaning: "Steadfast focus and grounding in the middle of the day without straying from purpose.",
     hadithSnippet: "Before Zuhr, the gates of the heavens are opened for four units of prayer.",
     color: "from-amber-500/20 to-yellow-500/10 text-amber-300",
@@ -39,7 +36,6 @@ export const MAIN_PRAYERS: PrayerDefinition[] = [
     key: "asr",
     bengaliName: "Asr",
     englishName: "Asr (Afternoon)",
-    defaultTimeRange: "03:45 - 05:15",
     meaning: "“By time, indeed mankind is in loss.” Rigorous accountability of each fleeting moment.",
     hadithSnippet: "Whoever prays the two cool prayers (Fajr and Asr) will enter Paradise.",
     color: "from-cyan-500/20 to-blue-500/10 text-cyan-300",
@@ -49,7 +45,6 @@ export const MAIN_PRAYERS: PrayerDefinition[] = [
     key: "maghrib",
     bengaliName: "Maghrib",
     englishName: "Maghrib (Sunset)",
-    defaultTimeRange: "05:25 - 06:40",
     meaning: "Conclusion of daytime toil, returning to roots, and evening contemplative stillness.",
     hadithSnippet: "Whoever observes the Maghrib prayer on time earns the boundless mercy of the Lord.",
     color: "from-orange-500/20 to-rose-500/10 text-orange-300",
@@ -59,7 +54,6 @@ export const MAIN_PRAYERS: PrayerDefinition[] = [
     key: "isha",
     bengaliName: "Isha",
     englishName: "Isha (Nightfall)",
-    defaultTimeRange: "07:00 - 04:30",
     meaning: "Serene night, deep study, and humble surrender before the Lord in prostration.",
     hadithSnippet: "Whoever prays Isha in congregation, it is as if he stood in prayer for half the night.",
     color: "from-indigo-500/20 to-purple-500/10 text-indigo-300",

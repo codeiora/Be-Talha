@@ -28,6 +28,7 @@ import {
   MonthlyOrbitGoal,
   YearlyHorizonGoal,
   MurakabaEntry,
+  GoalCategory,
 } from "@/types/milestones";
 import {
   MILESTONES_STORAGE_KEY_TODAY,
@@ -47,13 +48,15 @@ import {
   DEFAULT_YEARLY_HORIZONS,
   DEFAULT_MURAKABA_ENTRIES,
   getTodayDateKey,
+  getCurrentWeekNumber,
 } from "@/lib/milestoneData";
+import { normalizeOrbit, withDerived, monthIndex } from "@/lib/monthlyOrbits";
 import { DailyHorizonDashboard } from "./tabs/DailyHorizonDashboard";
 import { TodaySparksTab } from "./tabs/TodaySparksTab";
 import { DailyNotesTab } from "./tabs/DailyNotesTab";
 import { WeeklySprintsTab } from "./tabs/WeeklySprintsTab";
 import { MonthlyOrbitsTab } from "./tabs/MonthlyOrbitsTab";
-import { YearlyHorizonTab } from "./tabs/YearlyHorizonTab";
+import { YearlyHorizonTab, YearlyGoalInput } from "./tabs/YearlyHorizonTab";
 import { MurakabaReviewTab } from "./tabs/MurakabaReviewTab";
 import { StarlightVaultTab } from "./tabs/StarlightVaultTab";
 import { DivineConstellationTab } from "./tabs/DivineConstellationTab";
@@ -70,6 +73,16 @@ export function MilestonesContainer() {
   const [activeSection, setActiveSection] = useState<MilestonePanelSection>("overview");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
+
+  // Open a section straight from a link, e.g. /milestones?section=yearly (used by the Constellation page)
+  useEffect(() => {
+    try {
+      const section = new URLSearchParams(window.location.search).get("section");
+      if (section === "yearly") setActiveSection("yearly");
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   // States
   const [todayTasks, setTodayTasks] = useState<TodaySparkGoal[]>([]);
@@ -137,12 +150,12 @@ export function MilestonesContainer() {
       }
 
       const storedMonthly = localStorage.getItem(MILESTONES_STORAGE_KEY_MONTHLY);
-      if (storedMonthly) {
-        setMonthlyGoals(JSON.parse(storedMonthly));
-      } else {
-        setMonthlyGoals(DEFAULT_MONTHLY_ORBITS);
-        localStorage.setItem(MILESTONES_STORAGE_KEY_MONTHLY, JSON.stringify(DEFAULT_MONTHLY_ORBITS));
-      }
+      // Monthly orbits: older read-only goals are migrated to the v2 shape (their % is kept)
+      const rawMonthly: MonthlyOrbitGoal[] = storedMonthly ? JSON.parse(storedMonthly) : DEFAULT_MONTHLY_ORBITS;
+      const sprintsForDerive: WeeklySprintGoal[] = storedWeekly ? JSON.parse(storedWeekly) : DEFAULT_WEEKLY_SPRINTS;
+      const migratedMonthly = rawMonthly.map((g) => withDerived(normalizeOrbit(g), sprintsForDerive));
+      setMonthlyGoals(migratedMonthly);
+      localStorage.setItem(MILESTONES_STORAGE_KEY_MONTHLY, JSON.stringify(migratedMonthly));
 
       const storedYearly = localStorage.getItem(MILESTONES_STORAGE_KEY_YEARLY);
       if (storedYearly) {
@@ -281,6 +294,151 @@ export function MilestonesContainer() {
     }
   };
 
+  // ---- Monthly Orbits & Gravity Link ----
+  const persistMonthly = (orbits: MonthlyOrbitGoal[], sprints: WeeklySprintGoal[]) => {
+    const derived = orbits.map((o) => withDerived(o, sprints));
+    setMonthlyGoals(derived);
+    try {
+      localStorage.setItem(MILESTONES_STORAGE_KEY_MONTHLY, JSON.stringify(derived));
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const persistWeekly = (sprints: WeeklySprintGoal[]) => {
+    setWeeklyGoals(sprints);
+    try {
+      localStorage.setItem(MILESTONES_STORAGE_KEY_WEEKLY, JSON.stringify(sprints));
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleSaveOrbits = (orbits: MonthlyOrbitGoal[]) => persistMonthly(orbits, weeklyGoals);
+
+  // Ticking a weekly sprint advances any monthly orbit it is linked to and sends it a pulse
+  const handleToggleSprint = (id: string) => {
+    const sprint = weeklyGoals.find((w) => w.id === id);
+    if (!sprint) return;
+    const nextSprints = weeklyGoals.map((w) => (w.id === id ? { ...w, completed: !w.completed } : w));
+    persistWeekly(nextSprints);
+    const now = Date.now();
+    const nextOrbits = monthlyGoals.map((o) =>
+      o.id === sprint.linkedMonthlyGoalId ? { ...o, updatedAt: now, lastPulseAt: !sprint.completed ? now : o.lastPulseAt } : o
+    );
+    persistMonthly(nextOrbits, nextSprints);
+  };
+
+  const handleLinkSprint = (id: string, orbitId: string | undefined) => {
+    const nextSprints = weeklyGoals.map((w) => (w.id === id ? { ...w, linkedMonthlyGoalId: orbitId } : w));
+    persistWeekly(nextSprints);
+    persistMonthly(monthlyGoals, nextSprints);
+  };
+
+  // Add a new weekly sprint goal (Weekly Sprints page)
+  const handleAddSprint = (data: { title: string; category: GoalCategory; linkedMonthlyGoalId?: string }) => {
+    const now = Date.now();
+    const sprint: WeeklySprintGoal = {
+      id: `ws-${now}-${Math.random().toString(36).slice(2, 7)}`,
+      title: data.title,
+      category: data.category,
+      weekNumber: getCurrentWeekNumber(),
+      year: new Date().getFullYear(),
+      completed: false,
+      progress: 0,
+      linkedMonthlyGoalId: data.linkedMonthlyGoalId,
+      createdAt: now,
+    };
+    const nextSprints = [...weeklyGoals, sprint];
+    persistWeekly(nextSprints);
+    persistMonthly(monthlyGoals, nextSprints);
+  };
+
+  // Delete a weekly sprint: linked sparks just lose the link, orbit progress is recomputed
+  const handleDeleteSprint = (id: string) => {
+    const nextSprints = weeklyGoals.filter((w) => w.id !== id);
+    persistWeekly(nextSprints);
+    persistMonthly(monthlyGoals, nextSprints);
+    if (todayTasks.some((t) => t.linkedWeeklyGoalId === id)) {
+      saveTodayTasks(todayTasks.map((t) => (t.linkedWeeklyGoalId === id ? { ...t, linkedWeeklyGoalId: undefined } : t)));
+    }
+  };
+
+  // ---- Yearly Pillars (stars of the Constellation) ----
+  const persistYearly = (goals: YearlyHorizonGoal[]) => {
+    setYearlyGoals(goals);
+    try {
+      localStorage.setItem(MILESTONES_STORAGE_KEY_YEARLY, JSON.stringify(goals));
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleAddYearly = (data: YearlyGoalInput) => {
+    const now = Date.now();
+    const goal: YearlyHorizonGoal = {
+      id: `yearly-${now}-${Math.random().toString(36).slice(2, 7)}`,
+      title: data.title,
+      vision: data.vision,
+      category: data.category,
+      pillar: data.pillar,
+      year: new Date().getFullYear(),
+      completed: data.completed,
+      progress: data.completed ? 100 : data.progress,
+      targetQuarter: "All Year",
+      createdAt: now,
+    };
+    persistYearly([...yearlyGoals, goal]);
+    applyOrbitLinks(goal.id, data.linkedOrbitIds);
+  };
+
+  // Point the picked monthly orbits at this yearly pillar (and unlink the ones no longer picked)
+  const applyOrbitLinks = (yearlyId: string, orbitIds?: string[]) => {
+    if (!orbitIds) return;
+    let changed = false;
+    const next = monthlyGoals.map((o) => {
+      const want = orbitIds.includes(o.id);
+      if (want && o.linkedYearlyGoalId !== yearlyId) {
+        changed = true;
+        return { ...o, linkedYearlyGoalId: yearlyId };
+      }
+      if (!want && o.linkedYearlyGoalId === yearlyId) {
+        changed = true;
+        return { ...o, linkedYearlyGoalId: undefined };
+      }
+      return o;
+    });
+    if (changed) persistMonthly(next, weeklyGoals);
+  };
+
+  const handleUpdateYearly = (id: string, data: YearlyGoalInput) => {
+    const { linkedOrbitIds, ...fields } = data;
+    persistYearly(
+      yearlyGoals.map((g) =>
+        g.id === id
+          ? { ...g, ...fields, progress: fields.completed ? 100 : fields.progress }
+          : g
+      )
+    );
+    applyOrbitLinks(id, linkedOrbitIds);
+  };
+
+  // Deleting a yearly pillar unlinks any monthly orbits that pointed to it
+  const handleDeleteYearly = (id: string) => {
+    persistYearly(yearlyGoals.filter((g) => g.id !== id));
+    if (monthlyGoals.some((o) => o.linkedYearlyGoalId === id)) {
+      persistMonthly(
+        monthlyGoals.map((o) => (o.linkedYearlyGoalId === id ? { ...o, linkedYearlyGoalId: undefined } : o)),
+        weeklyGoals
+      );
+    }
+  };
+
+  const nowForOrbits = new Date();
+  const currentMonthOrbits = monthlyGoals.filter(
+    (o) => monthIndex(o.month, o.year) === monthIndex(nowForOrbits.getMonth(), nowForOrbits.getFullYear()) && !o.reviewStatus
+  );
+
   const pendingTodayCount = todayTasks.filter((t) => !t.completed).length;
 
   // Sidebar Menu Groupings (The Anchor, The Horizon, The Crucible, Divine Constellation)
@@ -321,6 +479,8 @@ export function MilestonesContainer() {
           id: "monthly",
           label: "Monthly Orbits",
                     icon: Orbit,
+          badge: currentMonthOrbits.length > 0 ? `${currentMonthOrbits.length} Orbits` : undefined,
+          badgeColor: "text-amber-300 bg-amber-500/15 border border-amber-400/30",
         },
         {
           id: "yearly",
@@ -341,18 +501,6 @@ export function MilestonesContainer() {
           id: "starlight_vault",
           label: "Starlight Vault",
                     icon: Trophy,
-        },
-      ],
-    },
-    {
-      groupTitle: "Divine Constellation",
-      items: [
-        {
-          id: "divine_constellation",
-          label: "Hifz & Quran Orbit",
-                    icon: Sparkles,
-          badge: "114 Surahs",
-          badgeColor: "text-amber-300 bg-amber-500/25 border border-amber-400/40",
         },
       ],
     },
@@ -673,16 +821,32 @@ export function MilestonesContainer() {
               {(activeSection === "weekly" || activeSection === "weekly_sprints") && (
                 <WeeklySprintsTab
                   weeklyGoals={weeklyGoals}
+                  monthlyOrbits={currentMonthOrbits}
+                  onToggleSprint={handleToggleSprint}
+                  onLinkSprint={handleLinkSprint}
+                  onAddSprint={handleAddSprint}
+                  onDeleteSprint={handleDeleteSprint}
                   onNavigateToToday={() => setActiveSection("daily")}
                 />
               )}
 
               {(activeSection === "monthly" || activeSection === "monthly_orbits") && (
-                <MonthlyOrbitsTab monthlyGoals={monthlyGoals} />
+                <MonthlyOrbitsTab
+                  monthlyGoals={monthlyGoals}
+                  weeklyGoals={weeklyGoals}
+                  onSaveOrbits={handleSaveOrbits}
+                  onToggleSprint={handleToggleSprint}
+                />
               )}
 
               {(activeSection === "yearly" || activeSection === "yearly_horizon") && (
-                <YearlyHorizonTab yearlyGoals={yearlyGoals} />
+                <YearlyHorizonTab
+                  yearlyGoals={yearlyGoals}
+                  monthlyOrbits={monthlyGoals}
+                  onAddYearly={handleAddYearly}
+                  onUpdateYearly={handleUpdateYearly}
+                  onDeleteYearly={handleDeleteYearly}
+                />
               )}
 
               {activeSection === "murakaba_review" && (

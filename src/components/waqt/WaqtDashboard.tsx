@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { PrayerLocationBar } from "./PrayerLocationBar";
 import {
   Clock,
   CalendarCheck,
@@ -184,6 +185,9 @@ export function WaqtDashboard() {
 
   return (
     <div className="w-full max-w-5xl mx-auto space-y-6">
+      {/* Where prayer times are calculated for */}
+      <PrayerLocationBar />
+
       {/* ========================================================
           1. TOP DASHBOARD SUMMARY STATS BAR
       ======================================================== */}

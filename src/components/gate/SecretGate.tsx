@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Compass, Sparkles, ArrowRight, Lock, KeyRound } from "lucide-react";
 import { APP_CONFIG } from "@/lib/constants";
+import { LanguageToggle } from "@/i18n/LanguageProvider";
 
 interface SecretGateProps {
   onUnlock: () => void;
@@ -16,7 +17,11 @@ export function SecretGate({ onUnlock }: SecretGateProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanInput = passkey.trim().toLowerCase();
+    // Bengali digits (২৮১০) count the same as 2810
+    const cleanInput = passkey
+      .trim()
+      .toLowerCase()
+      .replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)));
 
     const isMatch = APP_CONFIG.validPasskeys.some(
       (valid) => valid.toLowerCase() === cleanInput
@@ -41,6 +46,10 @@ export function SecretGate({ onUnlock }: SecretGateProps) {
 
   return (
     <div className="relative min-h-screen flex items-center justify-center px-4 overflow-hidden select-none">
+      {/* Language switch */}
+      <div className="absolute top-4 right-4 z-20">
+        <LanguageToggle />
+      </div>
       {/* Background ambient cosmic & nebula glow */}
       <div className="absolute w-[400px] h-[400px] md:w-[600px] md:h-[600px] rounded-full bg-gradient-to-tr from-cyan-900/25 via-indigo-900/20 to-purple-900/25 blur-[130px] pointer-events-none animate-pulse-slow" />
       <div className="absolute w-[280px] h-[280px] rounded-full bg-amber-500/10 blur-[100px] pointer-events-none" />

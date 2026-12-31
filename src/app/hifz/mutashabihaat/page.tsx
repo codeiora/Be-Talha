@@ -12,7 +12,7 @@ export default function MutashabihaatPage() {
   return (
     <CosmicPageShell
       title="Mutashabihaat Studio"
-      bengaliTitle="মুতাশাবিহাত - বিভ্রান্তিকর সদৃশ আয়াত"
+      bengaliTitle="Mutashabihaat: Confusingly Similar Ayahs"
       activeModule="hifz"
     >
       <div className="space-y-6">

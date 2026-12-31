@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
 import {
   Compass,
@@ -15,16 +15,19 @@ import {
   CalendarDays,
 } from "lucide-react";
 import { toBengaliNumber } from "@/types/salah";
+import {
+  WaqtId,
+  usePrayerSettings,
+  getDayTimes,
+  getWaqtWindows,
+  getActiveWaqt,
+  formatRange,
+} from "@/lib/prayerTimes";
 
 interface WaqtPeriod {
-  id: string;
+  id: WaqtId;
   name: string;
   bengaliName: string;
-  timeRange: string;
-  startHour: number;
-  startMinute: number;
-  endHour: number;
-  endMinute: number;
   description: string;
   spiritualNote: string;
   icon: React.ElementType;
@@ -36,11 +39,6 @@ const WAQT_PERIODS: WaqtPeriod[] = [
     id: "fajr",
     name: "Subhe Sadik / Fajr",
     bengaliName: "Subhe Sadik & Fajr",
-    timeRange: "04:30 - 05:50",
-    startHour: 4,
-    startMinute: 30,
-    endHour: 5,
-    endMinute: 50,
     description: "Talha's birth anchor (04:45 AM). The day's first radiant beginning and spiritual roots.",
     spiritualNote: "The darkness breaks as the radiant morning star ascends. A new dawn for creation.",
     icon: Sunrise,
@@ -50,11 +48,6 @@ const WAQT_PERIODS: WaqtPeriod[] = [
     id: "ishraq",
     name: "Ishraq & Duha",
     bengaliName: "Ishraq & Duha",
-    timeRange: "06:20 - 11:15",
-    startHour: 6,
-    startMinute: 20,
-    endHour: 11,
-    endMinute: 15,
     description: "Sunrise brilliance, ambition, study, and the spark of purposeful endeavor.",
     spiritualNote: "Gratitude offered for every joint of the body, invigorating spirit and mind.",
     icon: Sun,
@@ -63,11 +56,6 @@ const WAQT_PERIODS: WaqtPeriod[] = [
     id: "dhuhr",
     name: "Zuhr",
     bengaliName: "Zuhr (Midday Anchor)",
-    timeRange: "11:45 - 03:30",
-    startHour: 11,
-    startMinute: 45,
-    endHour: 15,
-    endMinute: 30,
     description: "Steadfast focus in the middle of the day, refusing to be pulled off target.",
     spiritualNote: "Pausing worldly haste under the midday sun for serene surrender before the Lord.",
     icon: Sun,
@@ -76,11 +64,6 @@ const WAQT_PERIODS: WaqtPeriod[] = [
     id: "asr",
     name: "Asr",
     bengaliName: "Asr (The Oath of Time)",
-    timeRange: "03:45 - 05:15",
-    startHour: 15,
-    startMinute: 45,
-    endHour: 17,
-    endMinute: 15,
     description: "“By time, indeed mankind is in loss.” Exacting accountability of every single hour.",
     spiritualNote: "As the sun descends westward, a sharp reminder of fleeting moments.",
     icon: Sunset,
@@ -89,11 +72,6 @@ const WAQT_PERIODS: WaqtPeriod[] = [
     id: "maghrib",
     name: "Maghrib",
     bengaliName: "Maghrib (Dusk's Twilight)",
-    timeRange: "05:25 - 06:40",
-    startHour: 17,
-    startMinute: 25,
-    endHour: 18,
-    endMinute: 40,
     description: "Day's toil completed, returning to roots, and evening contemplative stillness.",
     spiritualNote: "Crimson horizons slowly dissolving into night sky. Praising the Lord for the day.",
     icon: Sunset,
@@ -102,11 +80,6 @@ const WAQT_PERIODS: WaqtPeriod[] = [
     id: "isha",
     name: "Isha & Qiyam",
     bengaliName: "Isha & Qiyam al-Layl",
-    timeRange: "07:00 - 04:30",
-    startHour: 19,
-    startMinute: 0,
-    endHour: 28, // 4:30 AM next day (represented as 24+4.5)
-    endMinute: 30,
     description: "Silent night, deep scholarship, and preparing wings among the stars.",
     spiritualNote: "Silent adoration of celestial constellations and profound midnight supplication.",
     icon: Moon,
@@ -114,46 +87,32 @@ const WAQT_PERIODS: WaqtPeriod[] = [
 ];
 
 export function WaqtScheduleTab() {
-  const [currentTime, setCurrentTime] = useState<string>("");
-  const [activeWaqtId, setActiveWaqtId] = useState<string>("fajr");
-  const [currentMinutesInDay, setCurrentMinutesInDay] = useState<number>(0);
+  const [settings] = usePrayerSettings();
+  const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      setCurrentTime(
-        now.toLocaleTimeString("en-US", {
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-        })
-      );
-
-      const hours = now.getHours();
-      const mins = now.getMinutes();
-      const totalMins = hours * 60 + mins;
-      setCurrentMinutesInDay(totalMins);
-
-      // Determine active waqt
-      if (totalMins >= 4 * 60 + 30 && totalMins < 5 * 60 + 50) {
-        setActiveWaqtId("fajr");
-      } else if (totalMins >= 6 * 60 + 20 && totalMins < 11 * 60 + 15) {
-        setActiveWaqtId("ishraq");
-      } else if (totalMins >= 11 * 60 + 45 && totalMins < 15 * 60 + 30) {
-        setActiveWaqtId("dhuhr");
-      } else if (totalMins >= 15 * 60 + 45 && totalMins < 17 * 60 + 15) {
-        setActiveWaqtId("asr");
-      } else if (totalMins >= 17 * 60 + 25 && totalMins < 18 * 60 + 40) {
-        setActiveWaqtId("maghrib");
-      } else {
-        setActiveWaqtId("isha");
-      }
-    };
-
-    updateTime();
-    const interval = setInterval(updateTime, 1000);
+    setNow(new Date());
+    const interval = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(interval);
   }, []);
+
+  // Prayer times for the chosen place, recalculated when the place or the day changes
+  const dayTimes = useMemo(
+    () => getDayTimes(settings, now ?? new Date()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [settings, now ? Math.floor(now.getTime() / 60000) : 0]
+  );
+  const windows = useMemo(() => getWaqtWindows(dayTimes), [dayTimes]);
+  const activeWaqtId: WaqtId = now ? getActiveWaqt(dayTimes, now) : "fajr";
+  const currentTime = now
+    ? new Intl.DateTimeFormat("en-US", {
+        timeZone: settings.tz,
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true,
+      }).format(now)
+    : "";
 
   return (
     <div className="space-y-6">
@@ -249,7 +208,7 @@ export function WaqtScheduleTab() {
                       {period.bengaliName}
                     </h4>
                     <span className="text-xs font-badge text-cyan-300/90 font-medium">
-                      {period.timeRange}
+                      {formatRange(windows[period.id][0], windows[period.id][1], settings.tz)}
                     </span>
                   </div>
                 </div>

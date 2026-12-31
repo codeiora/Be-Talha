@@ -34,7 +34,7 @@ const OFFLINE_AYAH_SAMPLE: Record<string, { arabic: string; translation: string 
   "1:4": { arabic: "مَالِكِ يَوْمِ الدِّينِ", translation: "যিনি বিচার দিবসের অধিপতি।" },
   "1:5": { arabic: "إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ", translation: "আমরা কেবল আপনারই ইবাদত করি এবং কেবল আপনারই কাছে সাহায্য চাই।" },
   "1:6": { arabic: "اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ", translation: "আমাদেরকে সরল পথ প্রদর্শন করুন।" },
-  "1:7": { arabic: "صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ", translation: "তাদের পথ, যাদের আপনি অনুগ্রহ করেছেন; তাদের নয় যারা ক্রোধের শিকার, আর পথভ্রষ্টদেরও নয়।" },
+  "1:7": { arabic: "صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ", translation: "তাদের পথ, যাদের আপনি অনুগ্রহ করেছেন; তাদের নয় যারা ক্রোধের শিকার, আর পথভ্রষ্টদেরও নয়।" },
 
   // Al-Mulk
   "67:1": { arabic: "تَبَارَكَ الَّذِي بِيَدِهِ الْمُلْكُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ", translation: "বরকতময় তিনি যাঁর হাতে রয়েছে সকল কর্তৃত্ব, এবং তিনি সকল কিছুর ওপর ক্ষমতাবান।" },
@@ -44,15 +44,15 @@ const OFFLINE_AYAH_SAMPLE: Record<string, { arabic: string; translation: string 
   // Al-Ikhlas
   "112:1": { arabic: "قُلْ هُوَ اللَّهُ أَحَدٌ", translation: "বলুন, তিনিই আল্লাহ, একক ও অদ্বিতীয়।" },
   "112:2": { arabic: "اللَّهُ الصَّمَدُ", translation: "আল্লাহ কারো মুখাপেক্ষী নন, সকলেই তাঁর মুখাপেক্ষী।" },
-  "112:3": { arabic: "لَمْ يَلِدْ وَلَمْ يُولَدْ", translation: "তিনি কাউকেও জন্ম দেননি এবং তাঁকেও জন্ম দেওয়া হয়নি।" },
+  "112:3": { arabic: "لَمْ يَلِدْ وَلَمْ يُولَدْ", translation: "তিনি কাউকেও জন্ম দেননি এবং তাঁকেও জন্ম দেওয়া হয়নি।" },
   "112:4": { arabic: "وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ", translation: "এবং তাঁর সমকক্ষ কেউই নেই।" },
 
   // Al-Falaq
-  "113:1": { arabic: "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ", translation: "বলুন, আমি আশ্রয় প্রার্থনা করছি উষার প্রতিপালকের।" },
+  "113:1": { arabic: "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ", translation: "বলুন, আমি আশ্রয় প্রার্থনা করছি উষার প্রতিপালকের।" },
   "113:2": { arabic: "مِن شَرِّ مَا خَلَقَ", translation: "তিনি যা সৃষ্টি করেছেন তার অনিষ্ট হতে।" },
 
   // An-Nas
-  "114:1": { arabic: "قُلْ أَعُوذُ بِرَبِّ النَّاسِ", translation: "বলুন, আমি আশ্রয় প্রার্থনা করছি মানুষের প্রতিপালকের।" },
+  "114:1": { arabic: "قُلْ أَعُوذُ بِرَبِّ النَّاسِ", translation: "বলুন, আমি আশ্রয় প্রার্থনা করছি মানুষের প্রতিপালকের।" },
   "114:2": { arabic: "مَلِكِ النَّاسِ", translation: "মানুষের অধিপতির।" },
   "114:3": { arabic: "إِلَٰهِ النَّاسِ", translation: "মানুষের প্রকৃত উপাস্যের।" },
 };
@@ -163,13 +163,13 @@ export function AmukhtaZenModal({
           setTranslationText(OFFLINE_AYAH_SAMPLE[`${surahNumber}:1`].translation);
         } else if (!cancelled) {
           setArabicText(`آية رقم ${currentAyah} من سورة ${meta?.nameArabic}`);
-          setTranslationText(`সূরা ${meta?.nameBangla}-এর ${currentAyah} নম্বর আয়াত।`);
+          setTranslationText(`Surah ${meta?.nameEnglish}, ayah ${currentAyah}.`);
         }
       })
       .catch(() => {
         if (!cancelled) {
           setArabicText(`آية رقم ${currentAyah} من سورة ${meta?.nameArabic}`);
-          setTranslationText(`সূরা ${meta?.nameBangla}-এর ${currentAyah} নম্বর আয়াত।`);
+          setTranslationText(`Surah ${meta?.nameEnglish}, ayah ${currentAyah}.`);
         }
       })
       .finally(() => {
@@ -245,14 +245,11 @@ export function AmukhtaZenModal({
                   Zen Daur Mode
                 </span>
                 <span className="text-xs font-badge text-slate-400">
-                  পারা {meta?.juzNumber} • {meta?.totalAyahs} আয়াত
+                  Juz {meta?.juzNumber} • {meta?.totalAyahs} ayahs
                 </span>
               </div>
               <h2 className="text-xl sm:text-2xl font-heading font-bold text-white mt-0.5">
-                {meta?.nameEnglish}{" "}
-                <span className="text-base font-bengali font-normal text-amber-400">
-                  ({meta?.nameBangla})
-                </span>
+                {meta?.nameEnglish}
               </h2>
             </div>
           </div>
@@ -281,9 +278,9 @@ export function AmukhtaZenModal({
         {/* Center: Arabic Typography & Translation */}
         <div className="my-8 text-center space-y-6">
           <div className="text-xs font-badge text-amber-300/80 flex items-center justify-center gap-2">
-            <span>আয়াত {currentAyah} / {totalAyahs}</span>
+            <span>Ayah {currentAyah} / {totalAyahs}</span>
             <span>•</span>
-            <span className="text-slate-400">তিকরার চক্র: {takrarLoop} বার সম্পন্ন</span>
+            <span className="text-slate-400">Takrar loop: {takrarLoop} done</span>
           </div>
 
           {/* Majestic Arabic Text */}
@@ -294,7 +291,7 @@ export function AmukhtaZenModal({
             >
               {isLoading ? (
                 <span className="text-slate-500 text-lg animate-pulse font-sans">
-                  আয়াত লোড হচ্ছে...
+                  Loading ayah...
                 </span>
               ) : (
                 arabicText
@@ -320,7 +317,7 @@ export function AmukhtaZenModal({
                     ? "bg-emerald-500/60"
                     : "bg-slate-800 hover:bg-slate-700"
                 }`}
-                title={`আয়াত ${idx}`}
+                title={`Ayah ${idx}`}
               />
             ))}
           </div>
@@ -335,7 +332,7 @@ export function AmukhtaZenModal({
                 onClick={prevAyah}
                 disabled={currentAyah <= 1}
                 className="p-2.5 rounded-2xl bg-slate-900 border border-white/10 text-slate-300 hover:text-white disabled:opacity-40 transition"
-                title="পূর্ববর্তী আয়াত"
+                title="Previous ayah"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
@@ -347,12 +344,12 @@ export function AmukhtaZenModal({
                 {isPlaying ? (
                   <>
                     <Pause className="w-4 h-4 fill-current" />
-                    <span>পজ অডিও</span>
+                    <span>Pause Audio</span>
                   </>
                 ) : (
                   <>
                     <Play className="w-4 h-4 fill-current" />
-                    <span>তিলাওয়াত শুনুন</span>
+                    <span>Play Recitation</span>
                   </>
                 )}
               </button>
@@ -361,7 +358,7 @@ export function AmukhtaZenModal({
                 onClick={nextAyah}
                 disabled={currentAyah >= totalAyahs}
                 className="p-2.5 rounded-2xl bg-slate-900 border border-white/10 text-slate-300 hover:text-white disabled:opacity-40 transition"
-                title="পরবর্তী আয়াত"
+                title="Next ayah"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
@@ -370,10 +367,10 @@ export function AmukhtaZenModal({
               <button
                 onClick={() => setTakrarLoop((l) => l + 1)}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-white/10 text-xs font-badge text-slate-300 hover:text-white transition"
-                title="তিকরার কাউন্ট বাড়ান"
+                title="Add one takrar"
               >
                 <RotateCcw className="w-3.5 h-3.5 text-amber-400" />
-                <span>+১ তিকরার ({takrarLoop})</span>
+                <span>+1 Takrar ({takrarLoop})</span>
               </button>
             </div>
 
@@ -383,7 +380,7 @@ export function AmukhtaZenModal({
               className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 text-xs font-badge font-bold transition shadow-lg shadow-amber-500/20 hover:scale-[1.02] active:scale-[0.98]"
             >
               <Sparkles className="w-4 h-4" />
-              <span>আলহামদুলিল্লাহ, রিভিশন সম্পন্ন (নূর পুনরুজ্জীবিত করুন)</span>
+              <span>Alhamdulillah, Revision Done (Restore the Light)</span>
             </button>
           </div>
         </div>

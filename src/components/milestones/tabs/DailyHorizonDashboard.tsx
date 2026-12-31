@@ -212,17 +212,6 @@ export function DailyHorizonDashboard({
 
         {/* Quick Top Actions */}
         <div className="flex items-center gap-2.5 flex-wrap">
-          {onNavigateToDaily && (
-            <button
-              onClick={onNavigateToDaily}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-badge hover:bg-amber-500/25 transition active:scale-95"
-              title="Go to dedicated Daily Tasks deck"
-            >
-              <Flame className="w-3.5 h-3.5" />
-              <span>Daily Tasks</span>
-            </button>
-          )}
-
           {uncompletedPreviousDays.length > 0 && (
             <button
               onClick={onCarryOverTasks}
@@ -233,14 +222,6 @@ export function DailyHorizonDashboard({
               <span>Carry Over ({uncompletedPreviousDays.length})</span>
             </button>
           )}
-
-          <button
-            onClick={() => setIsNoteModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-slate-900 border border-white/10 text-slate-300 text-xs font-badge hover:text-white hover:border-amber-400/30 transition active:scale-95"
-          >
-            <BookOpen className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Daily Note</span>
-          </button>
 
           <button
             onClick={() => setIsQuickAddOpen(true)}
@@ -726,266 +707,11 @@ export function DailyHorizonDashboard({
       </div>
 
       {/* ========================================================
-          4. BOTTOM ROW (Action Grid: Sprints + Top Tasks + Nasiha)
+          4. BOTTOM ROW (Affirmation + Cosmic Mirror Note)
          ======================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* ================== COLUMN 1: Cascading Weekly Sprints (4 cols) ================== */}
-        <div className="lg:col-span-4 p-5 rounded-3xl bg-slate-950/80 border border-indigo-500/20 backdrop-blur-xl shadow-xl space-y-4">
-          <div className="flex items-center justify-between pb-2 border-b border-white/10">
-            <div className="flex items-center gap-2">
-              <Layers className="w-4 h-4 text-indigo-400" />
-              <h3 className="text-base font-heading text-white">Active Weekly Sprints</h3>
-            </div>
-            {onNavigateToWeekly && (
-              <button
-                onClick={onNavigateToWeekly}
-                className="text-xs font-badge text-indigo-300 hover:text-white flex items-center gap-1 transition"
-              >
-                <span>View all</span>
-                <ArrowRight className="w-3 h-3" />
-              </button>
-            )}
-          </div>
-
-          <div className="space-y-3">
-            {weeklyGoals.map((sprint) => {
-              const meta = CATEGORY_MAP[sprint.category] || CATEGORY_MAP.other;
-              return (
-                <div
-                  key={sprint.id}
-                  className="p-3.5 rounded-2xl bg-slate-900/70 border border-white/5 hover:border-indigo-400/30 transition space-y-2 group"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-xs font-subheading font-medium text-slate-200 group-hover:text-white transition line-clamp-1">
-                      {sprint.title}
-                    </span>
-                    <span
-                      className={`text-[10px] font-badge px-2 py-0.5 rounded-full border flex-shrink-0 ${meta.bgLight} ${meta.color} ${meta.borderColor}`}
-                    >
-                      {meta.label}
-                    </span>
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs font-subheading text-slate-400">
-                      <span>Progress</span>
-                      <span className="font-badge text-slate-200">{sprint.progress}%</span>
-                    </div>
-                    <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-gradient-to-r from-indigo-500 to-cyan-400 rounded-full transition-all duration-500"
-                        style={{ width: `${sprint.progress}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-
-            {weeklyGoals.length === 0 && (
-              <p className="text-xs font-subheading text-slate-500 italic py-4 text-center">
-                No active sprints in orbit. Visit the Weekly Deck to deploy one.
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* ================== COLUMN 2: Priority Sparks Checklist (5 cols) ================== */}
-        <div className="lg:col-span-5 p-5 rounded-3xl bg-slate-950/80 border border-amber-500/20 backdrop-blur-xl shadow-xl space-y-4">
-          <div className="flex items-center justify-between pb-2 border-b border-white/10 flex-wrap gap-2">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-cyan-400" />
-              <h3 className="text-base font-heading text-white">Today&apos;s Priority Sparks</h3>
-            </div>
-
-            <div className="flex items-center gap-2 flex-wrap">
-              {onNavigateToDaily && (
-                <button
-                  onClick={onNavigateToDaily}
-                  className="text-xs font-badge text-amber-300 hover:text-white flex items-center gap-1 transition"
-                  title="Go to full Daily Sparks task deck"
-                >
-                  <span>Open Daily Tasks</span>
-                  <ArrowRight className="w-3 h-3" />
-                </button>
-              )}
-
-              {/* Filter pills */}
-            <div className="flex items-center gap-1 text-[11px] font-badge p-0.5 rounded-xl bg-slate-900 border border-white/10">
-              <button
-                onClick={() => setTaskFilter("all")}
-                className={`px-2.5 py-0.5 rounded-lg transition ${
-                  taskFilter === "all" ? "bg-amber-500 text-slate-950 font-badge font-semibold" : "text-slate-400 hover:text-white"
-                }`}
-              >
-                All ({tasks.length})
-              </button>
-              <button
-                onClick={() => setTaskFilter("pending")}
-                className={`px-2.5 py-0.5 rounded-lg transition ${
-                  taskFilter === "pending" ? "bg-amber-500 text-slate-950 font-badge font-semibold" : "text-slate-400 hover:text-white"
-                }`}
-              >
-                Pending ({pendingTasks})
-              </button>
-              <button
-                onClick={() => setTaskFilter("completed")}
-                className={`px-2.5 py-0.5 rounded-lg transition ${
-                  taskFilter === "completed" ? "bg-amber-500 text-slate-950 font-badge font-semibold" : "text-slate-400 hover:text-white"
-                }`}
-              >
-                Done ({completedTasks})
-              </button>
-            </div>
-            </div>
-          </div>
-
-          {/* Quick Add Form / Toggle */}
-          {isQuickAddOpen ? (
-            <form
-              onSubmit={handleCreateTask}
-              className="p-3.5 rounded-2xl bg-slate-900/90 border border-amber-400/40 space-y-3 shadow-lg"
-            >
-              <input
-                type="text"
-                autoFocus
-                placeholder="What is your immediate focus spark?"
-                value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
-                className="w-full bg-slate-950 border border-white/15 rounded-xl px-3 py-2 text-xs font-subheading text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 transition"
-              />
-
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div>
-                  <label className="text-[11px] font-subheading text-slate-400 block mb-1">Category</label>
-                  <select
-                    value={newCategory}
-                    onChange={(e) => setNewCategory(e.target.value as GoalCategory)}
-                    className="w-full bg-slate-950 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs font-subheading text-slate-200 focus:outline-none focus:border-amber-400"
-                  >
-                    <option value="deen">Deen &amp; Hifz</option>
-                    <option value="intellect">Intellect &amp; Craft</option>
-                    <option value="body">Body &amp; Armor</option>
-                    <option value="tazkiyah">Tazkiyah &amp; Soul</option>
-                    <option value="other">Personal</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-[11px] font-subheading text-slate-400 block mb-1">Priority</label>
-                  <select
-                    value={newPriority}
-                    onChange={(e) => setNewPriority(e.target.value as PriorityLevel)}
-                    className="w-full bg-slate-950 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs font-subheading text-slate-200 focus:outline-none focus:border-amber-400"
-                  >
-                    <option value="high">High Priority</option>
-                    <option value="normal">Normal</option>
-                    <option value="low">Low</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setIsQuickAddOpen(false)}
-                  className="px-3 py-1.5 rounded-xl text-xs font-subheading text-slate-400 hover:text-white"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-1.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-badge text-xs shadow-md transition active:scale-95"
-                >
-                  Ignite Spark
-                </button>
-              </div>
-            </form>
-          ) : (
-            <button
-              onClick={() => setIsQuickAddOpen(true)}
-              className="w-full py-2.5 rounded-2xl border border-dashed border-amber-500/40 text-amber-400 hover:border-amber-400 hover:bg-amber-500/10 text-xs font-badge flex items-center justify-center gap-1.5 transition"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Quick Add Spark for Today</span>
-            </button>
-          )}
-
-          {/* Tasks List */}
-          <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
-            {filteredTasks.map((task) => {
-              const meta = CATEGORY_MAP[task.category] || CATEGORY_MAP.other;
-              return (
-                <div
-                  key={task.id}
-                  className={`group flex items-start justify-between gap-3 p-3 rounded-2xl border transition ${
-                    task.completed
-                      ? "bg-slate-900/40 border-white/5 opacity-60"
-                      : "bg-slate-900/80 border-white/10 hover:border-amber-400/30"
-                  }`}
-                >
-                  <button
-                    onClick={() => handleToggle(task.id, task.completed)}
-                    className="mt-0.5 text-slate-400 hover:text-amber-400 transition flex-shrink-0"
-                  >
-                    {task.completed ? (
-                      <CheckCircle2 className="w-4 h-4 text-amber-400 fill-amber-400/20" />
-                    ) : (
-                      <Circle className="w-4 h-4 text-slate-500 hover:border-cyan-400" />
-                    )}
-                  </button>
-
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <span
-                      className={`text-xs block leading-relaxed font-subheading transition ${
-                        task.completed
-                          ? "line-through text-slate-500"
-                          : "text-slate-200 group-hover:text-white"
-                      }`}
-                    >
-                      {task.title}
-                    </span>
-
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span
-                        className={`text-[10px] font-badge px-2 py-0.5 rounded-full border ${meta.bgLight} ${meta.color} ${meta.borderColor}`}
-                      >
-                        {meta.label}
-                      </span>
-
-                      {task.priority === "high" && (
-                        <span className="text-[10px] font-badge px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-400/30">
-                          High
-                        </span>
-                      )}
-
-                      <span className="text-[10px] font-badge text-slate-400">
-                        +{task.points || 15} XP
-                      </span>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={() => onDeleteTask(task.id)}
-                    className="opacity-0 group-hover:opacity-100 p-1 text-slate-500 hover:text-rose-400 transition"
-                    title="Delete task"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              );
-            })}
-
-            {filteredTasks.length === 0 && (
-              <p className="text-xs font-subheading text-slate-500 italic py-6 text-center">
-                No sparks found under this filter.
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* ================== COLUMN 3: Sacred Anchor & Nasiha (3 cols) ================== */}
-        <div className="lg:col-span-3 space-y-4">
+        {/* ================== Sacred Anchor & Nasiha (full width) ================== */}
+        <div className="lg:col-span-12 grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
           {/* Affirmation / Encouragement Card */}
           <div className="relative overflow-hidden p-5 rounded-3xl bg-gradient-to-br from-indigo-950/80 via-purple-950/70 to-slate-950/80 border border-indigo-400/30 backdrop-blur-xl shadow-xl space-y-3">
             <div className="flex items-center justify-between">
@@ -1147,6 +873,94 @@ export function DailyHorizonDashboard({
                 </button>
               </div>
             </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Quick Add Spark Modal (opened from the top "Add Spark" button) */}
+      <AnimatePresence>
+        {isQuickAddOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+            onClick={() => setIsQuickAddOpen(false)}
+          >
+            <motion.form
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              onClick={(e) => e.stopPropagation()}
+              onSubmit={handleCreateTask}
+              className="w-full max-w-md p-5 rounded-3xl bg-slate-950 border border-amber-500/30 shadow-2xl space-y-3"
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-amber-400" />
+                  <h3 className="text-base font-heading text-white">Quick Add Spark for Today</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsQuickAddOpen(false)}
+                  className="text-xs font-badge text-slate-400 hover:text-white"
+                >
+                  Close
+                </button>
+              </div>
+
+              <input
+                type="text"
+                autoFocus
+                placeholder="What is your immediate focus spark?"
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                className="w-full bg-slate-900 border border-white/15 rounded-xl px-3 py-2 text-sm font-subheading text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 transition"
+              />
+
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div>
+                  <label className="text-[11px] font-subheading text-slate-400 block mb-1">Category</label>
+                  <select
+                    value={newCategory}
+                    onChange={(e) => setNewCategory(e.target.value as GoalCategory)}
+                    className="w-full bg-slate-900 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs font-subheading text-slate-200 focus:outline-none focus:border-amber-400"
+                  >
+                    <option value="deen">Deen &amp; Hifz</option>
+                    <option value="intellect">Intellect &amp; Craft</option>
+                    <option value="body">Body &amp; Armor</option>
+                    <option value="tazkiyah">Tazkiyah &amp; Soul</option>
+                    <option value="other">Personal</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-subheading text-slate-400 block mb-1">Priority</label>
+                  <select
+                    value={newPriority}
+                    onChange={(e) => setNewPriority(e.target.value as PriorityLevel)}
+                    className="w-full bg-slate-900 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs font-subheading text-slate-200 focus:outline-none focus:border-amber-400"
+                  >
+                    <option value="high">High Priority</option>
+                    <option value="normal">Normal</option>
+                    <option value="low">Low</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setIsQuickAddOpen(false)}
+                  className="px-3 py-1.5 rounded-xl text-xs font-subheading text-slate-400 hover:text-white"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-1.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-badge text-xs shadow-md transition active:scale-95"
+                >
+                  Ignite Spark
+                </button>
+              </div>
+            </motion.form>
           </div>
         )}
       </AnimatePresence>

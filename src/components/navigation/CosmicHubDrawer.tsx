@@ -98,13 +98,6 @@ const WORK_MODULES: HubModule[] = [
     color: "text-amber-300 bg-amber-500/20 border-amber-400/40",
   },
   {
-    id: "constellation",
-    title: "The Winged Morning Star",
-    description: "Transcending limitations to radiate singular light across the cosmos—long-term goals & canvas.",
-    icon: Star,
-    color: "text-cyan-300 bg-cyan-500/20 border-cyan-400/40",
-  },
-  {
     id: "crucible",
     title: "The Inner Crucible",
     description: "Admitting errors, shedding flaws, and deep self-examination.",
@@ -135,6 +128,13 @@ const VISIT_MODULES: HubModule[] = [
     description: "Life compass, anchor points, and inspirational wisdom.",
     icon: Compass,
     color: "text-indigo-300 bg-indigo-500/20 border-indigo-400/40",
+  },
+  {
+    id: "constellation",
+    title: "The Winged Morning Star",
+    description: "Transcending limitations to radiate singular light across the cosmos—long-term goals & canvas.",
+    icon: Star,
+    color: "text-cyan-300 bg-cyan-500/20 border-cyan-400/40",
   },
 ];
 

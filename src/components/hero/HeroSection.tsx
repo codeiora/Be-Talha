@@ -1,5 +1,6 @@
 "use client";
 
+import { LanguageToggle } from "@/i18n/LanguageProvider";
 import React, { useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
@@ -43,10 +44,10 @@ export function HeroSection({ onLock, onOpenMenu, onSelectModule }: HeroSectionP
             <Compass className="w-5 h-5 text-cyan-400 animate-spin-slow" />
           </div>
           <div>
-            <span className="font-heading tracking-widest text-sm font-semibold uppercase text-slate-200 block">
+            <span className="font-heading tracking-widest text-sm font-semibold uppercase text-slate-200 block whitespace-nowrap">
               Be Talha
             </span>
-            <span className="text-[10px] text-slate-500 tracking-wider">
+            <span className="hidden sm:block text-[10px] text-slate-500 tracking-wider whitespace-nowrap">
               Digital Compass & Mirror
             </span>
           </div>
@@ -54,6 +55,7 @@ export function HeroSection({ onLock, onOpenMenu, onSelectModule }: HeroSectionP
 
         {/* Action Menubar */}
         <div className="flex items-center gap-2.5">
+          <LanguageToggle />
           {/* Main Cosmic Hub Menu Button */}
           <button
             onClick={onOpenMenu}
@@ -61,7 +63,7 @@ export function HeroSection({ onLock, onOpenMenu, onSelectModule }: HeroSectionP
             title="Open side menu"
           >
             <Menu className="w-4 h-4 text-cyan-400 group-hover:rotate-90 transition-transform duration-300" />
-            <span className="text-xs">Cosmic Hub</span>
+            <span className="hidden sm:inline text-xs whitespace-nowrap">Cosmic Hub</span>
             <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
           </button>
 

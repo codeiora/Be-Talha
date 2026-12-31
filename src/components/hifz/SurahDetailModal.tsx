@@ -147,9 +147,6 @@ export function SurahDetailModal({
                   <span className="text-xl font-serif text-amber-200/90 font-medium">
                     {surah.nameArabic}
                   </span>
-                  <span className="text-xs text-slate-400 font-bengali">
-                    ({surah.nameBangla})
-                  </span>
                 </div>
               </div>
 

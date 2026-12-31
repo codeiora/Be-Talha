@@ -390,7 +390,7 @@ export function SabaqStudio() {
           number: aNum,
           arabic: `آية رقم ${aNum} من سورة ${currentSurahMeta.nameArabic}`,
           translationEn: `Verse ${aNum} of Surah ${currentSurahMeta.nameEnglish}.`,
-          translationBn: `সূরা ${currentSurahMeta.nameBangla}, আয়াত ${aNum}`,
+          translationBn: `Surah ${currentSurahMeta.nameEnglish}, ayah ${aNum}`,
         };
       }
 
@@ -1498,7 +1498,7 @@ export function SabaqStudio() {
                             : "text-slate-500 hover:text-slate-300"
                         }`}
                       >
-                        বাংলা
+                        Bangla
                       </button>
                     </div>
                   </div>

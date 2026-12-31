@@ -50,16 +50,16 @@ export function AmukhtaActionPanel({
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-badge mb-2">
             <AlertTriangle className="w-3.5 h-3.5 text-rose-400 animate-pulse" />
-            <span>Today's Priority • আজকের জরুরি আমোখতা</span>
+            <span>Today's Priority • Urgent Amukhta</span>
           </div>
           <h3 className="text-xl font-heading font-bold text-white tracking-wide">
             Starlight Rescue Queue{" "}
             <span className="text-sm font-bengali font-normal text-amber-400">
-              (যে নক্ষত্রগুলোর আলো প্রায় নিভে যাচ্ছে)
+              (Stars whose light is almost out)
             </span>
           </h3>
           <p className="text-xs font-subheading text-slate-300 mt-1">
-            সিস্টেমের স্মার্ট অ্যালগরিদম অনুযায়ী আজ এই সূরাগুলোর নূর পুনরুজ্জীবিত করা সর্বাধিক জরুরি।
+            Based on the revision schedule, these surahs need their light restored most urgently today.
           </p>
         </div>
 
@@ -85,7 +85,7 @@ export function AmukhtaActionPanel({
             <ShieldCheck className="w-6 h-6" />
           </div>
           <p className="text-sm font-subheading text-slate-200">
-            আলহামদুলিল্লাহ! আপনার মেমোরি ভল্টের সব নক্ষত্র সতেজ ও পূর্ণ আলোতে ভাসছে।
+            Alhamdulillah! Every star in your memory vault is fresh and shining at full light.
           </p>
         </div>
       ) : (
@@ -124,17 +124,14 @@ export function AmukhtaActionPanel({
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-[10px] font-badge px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-300 border border-amber-500/30">
-                        সূরা #{meta.number}
+                        Surah #{meta.number}
                       </span>
                       <span className="text-xs font-badge text-slate-400">
-                        পারা {meta.juzNumber} • {meta.totalAyahs} আয়াত
+                        Juz {meta.juzNumber} • {meta.totalAyahs} ayahs
                       </span>
                     </div>
                     <h4 className="text-base font-heading font-bold text-white mt-1">
-                      {meta.nameEnglish}{" "}
-                      <span className="text-xs font-bengali font-normal text-slate-300">
-                        ({meta.nameBangla})
-                      </span>
+                      {meta.nameEnglish}
                     </h4>
                   </div>
 
@@ -151,8 +148,8 @@ export function AmukhtaActionPanel({
                     <Clock className="w-3.5 h-3.5" />
                     <span>
                       {item.daysSinceRevision === 0
-                        ? "আজকে"
-                        : `${item.daysSinceRevision} দিন আগে`}
+                        ? "Today"
+                        : `${item.daysSinceRevision} days ago`}
                     </span>
                   </div>
                 </div>
@@ -160,7 +157,7 @@ export function AmukhtaActionPanel({
                 {/* Starlight Health Progress Bar */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs font-badge">
-                    <span className="text-slate-400">আলোর স্থিতি (Starlight Health):</span>
+                    <span className="text-slate-400">Starlight Health:</span>
                     <span
                       className={`font-bold ${
                         isCritical
@@ -194,7 +191,7 @@ export function AmukhtaActionPanel({
                     className="flex-1 flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500/25 via-amber-500/35 to-amber-600/25 hover:from-amber-500/40 hover:to-amber-600/40 border border-amber-400/50 text-amber-100 text-xs font-badge font-bold transition shadow-md shadow-amber-950/30 group/btn"
                   >
                     <Sparkles className="w-3.5 h-3.5 text-amber-300 group-hover/btn:rotate-180 transition-transform duration-500" />
-                    <span>নূর পুনরুজ্জীবিত করুন</span>
+                    <span>Restore the Light</span>
                   </button>
 
                   <button

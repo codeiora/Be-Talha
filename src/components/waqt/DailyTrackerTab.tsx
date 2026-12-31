@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { usePrayerSettings, getDayTimes, formatClock, DayTimes } from "@/lib/prayerTimes";
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
 import {
@@ -46,6 +47,13 @@ export function DailyTrackerTab({
   onToggleOptional,
   onQuickMakeUpKaza,
 }: DailyTrackerTabProps) {
+  // Calculated prayer times for the chosen place
+  const [prayerSettings] = usePrayerSettings();
+  const [dayTimes, setDayTimes] = useState<DayTimes | null>(null);
+  useEffect(() => {
+    setDayTimes(getDayTimes(prayerSettings));
+  }, [prayerSettings]);
+
   const [activeDhikrPrayer, setActiveDhikrPrayer] = useState<{
     key: PrayerKey;
     bengaliName: string;
@@ -284,7 +292,7 @@ export function DailyTrackerTab({
                     </div>
 
                     <span className="text-[10px] font-badge text-slate-400 bg-slate-800/80 px-2 py-0.5 rounded-full border border-white/5">
-                      {prayer.defaultTimeRange.split(" - ")[0]}
+                      {dayTimes ? formatClock(dayTimes[prayer.key], prayerSettings.tz) : ""}
                     </span>
                   </div>
 

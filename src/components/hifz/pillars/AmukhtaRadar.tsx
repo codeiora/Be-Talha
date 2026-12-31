@@ -69,7 +69,7 @@ export function AmukhtaRadar() {
       // Ignore if confetti fails
     }
 
-    setToastMessage(`সুবহানাল্লাহ! ${surahName}-এর নূর পূর্ণ শুভ্র জ্যোতিতে পুনরুজ্জীবিত হয়েছে!`);
+    setToastMessage(`SubhanAllah! The light of ${surahName} is fully restored!`);
     setTimeout(() => setToastMessage(null), 4500);
   }, []);
 
@@ -80,7 +80,7 @@ export function AmukhtaRadar() {
     setStreakData(streak);
 
     const meta = getSurahMeta(surahNumber);
-    triggerSupernovaCelebration(meta ? meta.nameBangla : `সূরা #${surahNumber}`);
+    triggerSupernovaCelebration(meta ? meta.nameEnglish : `Surah #${surahNumber}`);
   }, [triggerSupernovaCelebration]);
 
   // Handle completion from Zen Focus Mode
@@ -109,7 +109,7 @@ export function AmukhtaRadar() {
           <div className="space-y-3">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-badge">
               <Flame className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
-              <span>Pillar 03 • The Guardian Vault • আমোখতা</span>
+              <span>Pillar 03 • The Guardian Vault • Amukhta</span>
             </div>
 
             <h1 className="text-3xl sm:text-5xl font-heading font-black text-white tracking-wide">
@@ -119,10 +119,10 @@ export function AmukhtaRadar() {
             {/* Philosophical Subtitle / Quote */}
             <blockquote className="border-l-2 border-amber-400/60 pl-3.5 py-1">
               <p className="text-sm sm:text-base font-bengali text-amber-200/95 font-medium leading-relaxed italic">
-                “যে আলো একবার হৃদয়ে ধারণ করেছ, তাকে নিভতে দিও না। নক্ষত্ররা তখনই পথ দেখায়, যখন তাদের আলো ধরে রাখা যায়।”
+                “Don't let the light you once held in your heart go out. Stars only guide the way when their light is kept alive.”
               </p>
               <footer className="text-[11px] font-bengali text-slate-400 mt-1">
-                রাসূলুল্লাহ ﷺ বলেছেন: কুরআনের দৃষ্টান্ত সেই উটের মতো, যাকে যত্নসহ বেঁধে না রাখলে সে পালিয়ে যায় (সহীহ বুখারী)।
+                The Messenger of Allah ﷺ said: The Quran is like a hobbled camel; if its owner keeps it tied it stays, and if he lets it loose it runs away (Sahih al-Bukhari).
               </footer>
             </blockquote>
           </div>
@@ -131,18 +131,18 @@ export function AmukhtaRadar() {
           <div className="flex flex-wrap lg:flex-col items-start lg:items-end gap-2.5 shrink-0">
             <div className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs font-badge text-amber-200">
               <Sparkles className="w-4 h-4 text-amber-400" />
-              <span>{memorizedSurahs.length} টি নক্ষত্র সুরক্ষিত</span>
+              <span>{memorizedSurahs.length} stars protected</span>
             </div>
 
             <div className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-slate-900/80 border border-white/10 text-xs font-badge text-slate-300">
               <Flame className="w-4 h-4 text-amber-400" />
-              <span>{streakData.currentStreak} দিন স্ট্রিক 🔥</span>
+              <span>{streakData.currentStreak}-day streak 🔥</span>
             </div>
 
             {criticalCount > 0 && (
               <div className="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-rose-500/20 border border-rose-400/40 text-xs font-badge text-rose-300 animate-pulse font-bold">
                 <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
-                <span>{criticalCount} টি নক্ষত্রের আলো বিপদে!</span>
+                <span>{criticalCount} stars in danger!</span>
               </div>
             )}
           </div>

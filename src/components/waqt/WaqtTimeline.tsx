@@ -16,45 +16,45 @@ interface WaqtPeriod {
 const WAQT_STATIONS: WaqtPeriod[] = [
   {
     name: "Subhe Sadik / Fajr",
-    bengaliName: "সুবহে সাদিক ও ফজর",
-    timeRange: "০৪:৩০ - ০৫:৫০",
-    description: "তালহার জন্মমুহূর্ত (০৪:৪৫)। দিনের প্রথম জ্যোতির্ময় সূচনা ও আত্মিক শিকড়।",
+    bengaliName: "Subhe Sadik & Fajr",
+    timeRange: "04:30 - 05:50",
+    description: "The moment of Talha's birth (04:45). The day's first radiant beginning and spiritual root.",
     icon: Sunrise,
     isSpecialAnchor: true,
   },
   {
     name: "Ishraq & Duha",
-    bengaliName: "ইশরাক ও চাশত",
-    timeRange: "০৬:২০ - ১১:১৫",
-    description: "সূর্যোদয়ের দীপ্তি, উচ্চাকাঙ্ক্ষা, পাঠ ও কর্মপ্রেরণার উন্মেষ।",
+    bengaliName: "Ishraq & Duha",
+    timeRange: "06:20 - 11:15",
+    description: "The glow of sunrise: ambition, study and the spark of drive for work.",
     icon: Sun,
   },
   {
     name: "Zuhr",
-    bengaliName: "জুহর (মধ্যাহ্নের স্থিরতা)",
-    timeRange: "১১:৪৫ - ০৩:৩০",
-    description: "দিনের মধ্যভাগে অবিচল একাগ্রতা ও লক্ষ্য থেকে বিচ্যুত না হওয়া।",
+    bengaliName: "Zuhr (Midday Stillness)",
+    timeRange: "11:45 - 03:30",
+    description: "Steady focus in the middle of the day, without drifting from the goal.",
     icon: Sun,
   },
   {
     name: "Asr",
-    bengaliName: "আসর (সময়ের শপথ)",
-    timeRange: "০৩:৪৫ - ০৫:১৫",
-    description: "“সময়ের কসম, নিশ্চয় মানুষ ক্ষতির মাঝে নিমজ্জিত।” সময়ের হিসেব রাখা।",
+    bengaliName: "Asr (The Oath of Time)",
+    timeRange: "03:45 - 05:15",
+    description: "“By time, indeed mankind is in loss.” Keeping account of time.",
     icon: Sunset,
   },
   {
     name: "Maghrib",
-    bengaliName: "মাগরিব (গোধূলির নির্যাস)",
-    timeRange: "০৫:২৫ - ০৬:৪০",
-    description: "দিনের কর্ম সমাপ্তি, শিকড়ে ফেরা ও সান্ধ্যকালীন নীরব আত্মনিমগ্নতা।",
+    bengaliName: "Maghrib (Essence of Dusk)",
+    timeRange: "05:25 - 06:40",
+    description: "Closing the day's work, returning to the roots, and quiet evening reflection.",
     icon: Sunset,
   },
   {
     name: "Isha & Qiyam",
-    bengaliName: "ইশা ও কিয়ামুল লাইল",
-    timeRange: "০৭:০০ - ০৪:৩০",
-    description: "নীরব রাত, গভীর অধ্যায়ন ও তারায় তারায় ডানা মেলার প্রস্তুতি।",
+    bengaliName: "Isha & Qiyam al-Layl",
+    timeRange: "07:00 - 04:30",
+    description: "A silent night, deep study, and getting ready to spread wings among the stars.",
     icon: Moon,
   },
 ];
@@ -84,13 +84,13 @@ export function WaqtTimeline() {
       <div className="text-center mb-8">
         <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs font-badge uppercase tracking-wider mb-3">
           <Clock className="w-3.5 h-3.5" />
-          <span>বর্তমান সময়: {currentTime || "গণনা হচ্ছে..."}</span>
+          <span>Current time: {currentTime || "Calculating..."}</span>
         </div>
         <h2 className="text-2xl sm:text-3xl font-heading text-slate-100 font-medium">
-          সুবহে সাদিক ও মহাজাগতিক ওয়াক্ত
+          Subhe Sadik & the Cosmic Waqt
         </h2>
         <p className="mt-2 text-sm text-slate-400 font-bengali max-w-xl mx-auto">
-          ২৮ অক্টোবর ২০০৬ সালের সুবহে সাদিকের ক্ষণে শুরু হওয়া যাত্রা—দিনের প্রতিটা প্রহরের সাথে আত্মিক সংযোগ।
+          A journey that began at Subhe Sadik on 28 October 2006: a spiritual bond with every hour of the day.
         </p>
       </div>
 
@@ -99,11 +99,11 @@ export function WaqtTimeline() {
         <div className="flex items-center gap-3 text-emerald-300 mb-2">
           <Sparkles className="w-5 h-5 text-amber-400 animate-pulse" />
           <h3 className="text-sm font-semibold font-mono tracking-wide uppercase">
-            The Birth Anchor • Subhe Sadik (০৪:৪৫ AM)
+            The Birth Anchor • Subhe Sadik (04:45 AM)
           </h3>
         </div>
         <p className="text-sm text-slate-300 font-bengali leading-relaxed">
-          &ldquo;সুবহে সাদিকের প্রতীক্ষায়—কৃষ্ণবর্ণ যেমন যামিনীর অম্বর রাঙায়; সে জনার হেজাজি প্রজ্ঞার সুর ছড়ায়, কোটি আলোকবর্ষ দূর তারায়–তারায়!&rdquo;
+          &ldquo;Waiting for Subhe Sadik, as darkness colors the night sky; that soul spreads the melody of Hijazi wisdom, from star to star, a billion light-years away!&rdquo;
         </p>
       </div>
 

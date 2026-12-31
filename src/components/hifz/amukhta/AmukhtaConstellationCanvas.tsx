@@ -505,14 +505,11 @@ export function AmukhtaConstellationCanvas({
                       Surah #{hoveredSurah.meta.number}
                     </span>
                     <span className="text-[11px] font-badge text-slate-400">
-                      পারা {hoveredSurah.meta.juzNumber} • {hoveredSurah.meta.totalAyahs} আয়াত
+                      Juz {hoveredSurah.meta.juzNumber} • {hoveredSurah.meta.totalAyahs} ayahs
                     </span>
                   </div>
                   <h4 className="text-base font-heading font-bold text-white mt-1">
-                    {hoveredSurah.meta.nameEnglish}{" "}
-                    <span className="text-xs font-bengali font-normal text-slate-300">
-                      ({hoveredSurah.meta.nameBangla})
-                    </span>
+                    {hoveredSurah.meta.nameEnglish}
                   </h4>
                 </div>
                 <span className="text-lg font-serif text-amber-300">
@@ -525,7 +522,7 @@ export function AmukhtaConstellationCanvas({
                 <div className="flex items-center justify-between text-xs font-badge">
                   <span className="text-slate-400 flex items-center gap-1">
                     <Clock className="w-3.5 h-3.5 text-amber-400" />
-                    সর্বশেষ রিভিশন:
+                    Last revision:
                   </span>
                   <span
                     className={`font-bold ${
@@ -539,8 +536,8 @@ export function AmukhtaConstellationCanvas({
                     }`}
                   >
                     {hoveredSurah.progress.daysSinceRevision === 0
-                      ? "আজকে"
-                      : `${hoveredSurah.progress.daysSinceRevision} দিন আগে`}
+                      ? "Today"
+                      : `${hoveredSurah.progress.daysSinceRevision} days ago`}
                   </span>
                 </div>
 
@@ -574,10 +571,10 @@ export function AmukhtaConstellationCanvas({
                   </div>
                   <p className="text-[10px] font-bengali text-slate-400 italic">
                     {hoveredSurah.progress.luminosityScore >= 80
-                      ? "আলহামদুলিল্লাহ, পূর্ণ জ্যোতিতে ভাসছে!"
+                      ? "Alhamdulillah, shining at full light!"
                       : hoveredSurah.progress.luminosityScore >= 50
-                      ? "আলো ম্লান হচ্ছে, দ্রুত রিভিশন প্রয়োজন।"
-                      : "সতর্কতা: নক্ষত্রের জ্যোতি প্রায় নিভে যাচ্ছে!"}
+                      ? "The light is fading. Revise soon."
+                      : "Warning: this star's light is almost out!"}
                   </p>
                 </div>
               </div>
@@ -592,7 +589,7 @@ export function AmukhtaConstellationCanvas({
                   className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500/30 to-amber-600/20 hover:from-amber-500/40 hover:to-amber-600/30 border border-amber-400/50 text-amber-200 text-xs font-badge font-bold transition shadow-md shadow-amber-950/40"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-spin" style={{ animationDuration: "6s" }} />
-                  <span>নূর পুনরুজ্জীবিত করুন</span>
+                  <span>Restore the Light</span>
                 </button>
                 <button
                   onClick={(e) => {
@@ -615,25 +612,25 @@ export function AmukhtaConstellationCanvas({
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-white shadow-[0_0_8px_#ffffff]" />
-            <span>Radiant (১–৩ দিন)</span>
+            <span>Radiant (1–3 days)</span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#f59e0b]" />
-            <span>Stable (৪–৭ দিন)</span>
+            <span>Stable (4–7 days)</span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-orange-500 shadow-[0_0_8px_#ea580c] animate-pulse" />
-            <span>Dimming (৮–১৫ দিন)</span>
+            <span>Dimming (8–15 days)</span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_#ef4444] animate-ping" />
-            <span className="text-rose-300 font-bold">Critical (১৬+ দিন)</span>
+            <span className="text-rose-300 font-bold">Critical (16+ days)</span>
           </div>
         </div>
 
         <div className="flex items-center gap-1 text-[11px] text-slate-400">
           <Info className="w-3 h-3 text-amber-400" />
-          <span>নক্ষত্রের উপর হোভার করে স্থিতি দেখুন বা ক্লিক করে জেন রিভিশন শুরু করুন</span>
+          <span>Hover over a star to see its status, or click to start a Zen revision</span>
         </div>
       </div>
     </div>

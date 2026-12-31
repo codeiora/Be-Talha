@@ -44,27 +44,27 @@ const DIVINE_AYAH_PRESETS = [
   {
     text: "“And whoever relies upon Allah - then He is sufficient for him. Indeed, Allah will accomplish His purpose.”",
     source: "Surah At-Talaq: 3",
-    label: "তাওয়াক্কুল (Tawakkul)",
+    label: "Tawakkul (Trust in Allah)",
   },
   {
     text: "“Indeed, with hardship comes ease.”",
     source: "Surah Ash-Sharh: 6",
-    label: "স্বস্তি ও ধৈর্য (Ease & Sabr)",
+    label: "Ease & Sabr",
   },
   {
     text: "“And be patient for the decision of your Lord, for indeed, you are in Our eyes.”",
     source: "Surah At-Tur: 48",
-    label: "অবিচলতা (Patience)",
+    label: "Steadfastness",
   },
   {
     text: "“Say: Indeed, my prayer, my rites of sacrifice, my living and my dying are for Allah, Lord of the worlds.”",
     source: "Surah Al-An'am: 162",
-    label: "ইখলাস (Pure Devotion)",
+    label: "Ikhlas (Pure Devotion)",
   },
   {
     text: "“If you are grateful, I will surely increase you [in favor].”",
     source: "Surah Ibrahim: 7",
-    label: "শুকরগোযারি (Gratitude)",
+    label: "Shukr (Gratitude)",
   },
 ];
 
@@ -238,27 +238,27 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
           </div>
           <div>
             <h3 className="text-base font-bold font-heading text-white">
-              পর্ব ১: সকালের সংকল্প (Morning Intent)
+              Part 1: Morning Intent
             </h3>
             <p className="text-xs text-slate-400 font-subheading">
-              দিনের শুরুতে অন্তরের প্রস্তুতি ও বরকত অর্জনের সুনির্দিষ্ট পদক্ষেপ।
+              Prepare the heart at the start of the day and take clear steps toward barakah.
             </p>
           </div>
         </div>
         <span className="text-[11px] font-mono text-amber-300/90 bg-amber-500/10 px-2.5 py-1 rounded-full border border-amber-400/20">
-          ৩ মিনিট
+          3 min
         </span>
       </div>
 
-      {/* Sub-item A: রূহানী আবহাওয়া (State of Heart) */}
+      {/* Sub-item A: State of Heart */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between">
           <label className="text-xs font-bold font-heading text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" />
-            রূহানী আবহাওয়া (State of Heart)
+            State of Heart
           </label>
           <span className="text-[11px] font-subheading text-slate-400">
-            আজ অন্তরের হালত কেমন?
+            How is your heart today?
           </span>
         </div>
 
@@ -283,7 +283,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
               Full Moon
             </span>
             <span className="text-[10px] font-subheading text-slate-400">
-              প্রশান্ত ও স্থির
+              Calm & Steady
             </span>
           </button>
 
@@ -307,7 +307,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
               Clear Sky
             </span>
             <span className="text-[10px] font-subheading text-slate-400">
-              তীক্ষ্ণ ফোকাসড
+              Sharply Focused
             </span>
           </button>
 
@@ -331,7 +331,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
               Eclipse
             </span>
             <span className="text-[10px] font-subheading text-slate-400">
-              বিক্ষিপ্ত মন
+              Scattered Mind
             </span>
           </button>
 
@@ -355,21 +355,21 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
               Nebula
             </span>
             <span className="text-[10px] font-subheading text-slate-400">
-              ক্লান্ত ও দ্বিধাগ্রস্ত
+              Tired & Unsure
             </span>
           </button>
         </div>
       </div>
 
-      {/* Sub-item B: Spiritual Anchor (রূহানী প্রস্তুতি ও দুআ) */}
+      {/* Sub-item B: Spiritual Anchor */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <label className="text-xs font-bold font-heading text-emerald-300 uppercase tracking-wider flex items-center gap-1.5">
             <Heart className="w-3.5 h-3.5 text-emerald-400" />
-            Spiritual Anchor (রূহানী প্রস্তুতি ও দুআ)
+            Spiritual Anchor (Preparation & Dua)
           </label>
           <span className="text-[11px] font-mono text-slate-500">
-            দৈনিক মুনাজাত
+            Daily Munajat
           </span>
         </div>
         <textarea
@@ -377,7 +377,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
           value={spiritualAnchor}
           onChange={(e) => setSpiritualAnchor(e.target.value)}
           onBlur={() => handleSave()}
-          placeholder="আজ কাজ শুরু করার মুহূর্তে আমার ভেতরের অবস্থা কেমন এবং স্রষ্টার কাছে আজ আমার বিশেষ কোনো চাওয়া (দুআ) আছে কি?"
+          placeholder="As I start today's work, how do I feel inside, and is there a special dua I want to ask my Creator for today?"
           className="w-full px-4 py-3 rounded-2xl bg-slate-950/70 border border-emerald-500/30 text-white placeholder-slate-500 text-xs sm:text-sm font-subheading leading-relaxed focus:outline-none focus:border-emerald-400 focus:shadow-[0_0_20px_rgba(16,185,129,0.15)] transition resize-none"
         />
       </div>
@@ -394,27 +394,27 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
           </div>
           <div>
             <h3 className="text-base font-bold font-heading text-white">
-              পর্ব ২: রাতের মোরাকাবা (Evening Reflection)
+              Part 2: Evening Muraqabah
             </h3>
             <p className="text-xs text-slate-400 font-subheading">
-              সারাদিনের আমল ও কাজের হিসাব মেলাতে আত্মসমালোচনা ও আত্মশুদ্ধি।
+              Look back on the day's deeds and work with honest self-review and self-purification.
             </p>
           </div>
         </div>
         <span className="text-[11px] font-mono text-indigo-300/90 bg-indigo-500/10 px-2.5 py-1 rounded-full border border-indigo-400/20">
-          ৫ মিনিট
+          5 min
         </span>
       </div>
 
-      {/* Sub-item A: The Reality Check (অর্জনের হিসাব) */}
+      {/* Sub-item A: The Reality Check */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <label className="text-xs font-bold font-heading text-cyan-300 uppercase tracking-wider flex items-center gap-1.5">
             <Compass className="w-3.5 h-3.5" />
-            The Reality Check (অর্জনের হিসাব)
+            The Reality Check
           </label>
           <span className="text-[11px] font-subheading text-slate-400">
-            ধ্রুবতারা ছুঁতে পেরেছি কি?
+            Did I reach my North Star?
           </span>
         </div>
 
@@ -432,7 +432,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
                 : "bg-slate-950/60 border-white/10 text-slate-400 hover:text-white"
             }`}
           >
-            <span>🌟 অর্জিত</span>
+            <span>🌟 Achieved</span>
           </button>
 
           <button
@@ -447,7 +447,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
                 : "bg-slate-950/60 border-white/10 text-slate-400 hover:text-white"
             }`}
           >
-            <span>⚖️ আংশিক</span>
+            <span>⚖️ Partly</span>
           </button>
 
           <button
@@ -462,7 +462,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
                 : "bg-slate-950/60 border-white/10 text-slate-400 hover:text-white"
             }`}
           >
-            <span>⏳ অপূর্ণ / বাধা</span>
+            <span>⏳ Missed / Blocked</span>
           </button>
         </div>
 
@@ -471,20 +471,20 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
           value={realityCheckNotes}
           onChange={(e) => setRealityCheckNotes(e.target.value)}
           onBlur={() => handleSave()}
-          placeholder="যদি North Star ছুঁতে না পারি, তবে আমাকে কোন জিনিসটি বাধা দিয়েছে?"
+          placeholder="If I didn't reach my North Star, what held me back?"
           className="w-full px-4 py-2.5 rounded-2xl bg-slate-950/70 border border-white/10 text-white placeholder-slate-500 text-xs sm:text-sm font-subheading leading-relaxed focus:outline-none focus:border-cyan-400 transition resize-none"
         />
       </div>
 
-      {/* Sub-item B: The Eclipse (হোঁচট খাওয়ার জায়গা) */}
+      {/* Sub-item B: The Eclipse */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <label className="text-xs font-bold font-heading text-rose-300 uppercase tracking-wider flex items-center gap-1.5">
             <Flame className="w-3.5 h-3.5 text-rose-400" />
-            The Eclipse (হোঁচট খাওয়ার জায়গা / নফসের ফাঁদ)
+            The Eclipse (Where I Stumbled)
           </label>
           <span className="text-[11px] font-subheading text-slate-400">
-            আত্মশুদ্ধি
+            Tazkiyah
           </span>
         </div>
         <textarea
@@ -492,20 +492,20 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
           value={theEclipse}
           onChange={(e) => setTheEclipse(e.target.value)}
           onBlur={() => handleSave()}
-          placeholder="আজ নফসের সাথে লড়াইয়ে বা কাজের ক্ষেত্রে কোথায় আমি হোঁচট খেয়েছি বা সময় নষ্ট করেছি?"
+          placeholder="Where did I stumble today, in the struggle with my nafs or in my work, or where did I waste time?"
           className="w-full px-4 py-2.5 rounded-2xl bg-slate-950/70 border border-rose-500/25 text-white placeholder-slate-500 text-xs sm:text-sm font-subheading leading-relaxed focus:outline-none focus:border-rose-400 transition resize-none"
         />
       </div>
 
-      {/* Sub-item C: Tomorrow's Orbit (আগামীকালের প্রতিজ্ঞা) */}
+      {/* Sub-item C: Tomorrow's Orbit */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <label className="text-xs font-bold font-heading text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
             <Orbit className="w-3.5 h-3.5 text-amber-400" />
-            Tomorrow&apos;s Orbit (আগামীকালের প্রতিজ্ঞা)
+            Tomorrow&apos;s Orbit (Pledge)
           </label>
           <span className="text-[11px] font-mono text-slate-400">
-            একক প্রতিশ্রুতি
+            One Promise
           </span>
         </div>
         <input
@@ -513,7 +513,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
           value={tomorrowsOrbit}
           onChange={(e) => setTomorrowsOrbit(e.target.value)}
           onBlur={() => handleSave()}
-          placeholder="আজকের ভুলগুলো থেকে শিক্ষা নিয়ে আগামীকালের জন্য নিজের প্রতি আমার ছোট্ট একটি প্রতিশ্রুতি কী?"
+          placeholder="Learning from today's mistakes, what is one small promise I make to myself for tomorrow?"
           className="w-full px-4 py-2.5 rounded-2xl bg-slate-950/70 border border-amber-500/25 text-white placeholder-slate-500 text-xs sm:text-sm font-subheading focus:outline-none focus:border-amber-400 transition"
         />
       </div>
@@ -532,10 +532,10 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
           </div>
           <div>
             <h4 className="text-xs font-bold font-heading text-amber-200">
-              ঐশী বাণী (Divine Ayah / Hadith Widget)
+              Divine Ayah / Hadith
             </h4>
             <span className="text-[10px] text-slate-400 font-subheading">
-              আজকের দিনের অনুপ্রেরণাদায়ক আলো
+              Today's light of inspiration
             </span>
           </div>
         </div>
@@ -592,7 +592,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
               Shukr Particles &amp; Vault
             </h3>
             <p className="text-xs text-slate-400 font-subheading">
-              আজকের নিয়ামতের শুকরিয়া আলোর কণা হয়ে নক্ষত্রমণ্ডলে যুক্ত হয়।
+              Each blessing you are grateful for today joins the constellation as a particle of light.
             </p>
           </div>
         </div>
@@ -610,7 +610,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
             type="text"
             value={shukrInput}
             onChange={(e) => setShukrInput(e.target.value)}
-            placeholder="আজ কোন বিশেষ নিয়ামত বা প্রাপ্তির জন্য আপনি সবচেয়ে বেশি কৃতজ্ঞ?"
+            placeholder="Which blessing or gift are you most grateful for today?"
             className="flex-1 px-4 py-2.5 rounded-2xl bg-slate-950/80 border border-amber-400/25 text-white placeholder-slate-500 text-xs sm:text-sm font-subheading focus:outline-none focus:border-amber-400 transition"
           />
           <button
@@ -619,7 +619,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
             className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 text-xs font-bold font-badge transition active:scale-95 disabled:opacity-40 disabled:pointer-events-none flex items-center gap-1.5 shadow-md shadow-amber-500/20"
           >
             <Plus className="w-4 h-4" />
-            <span>আলো যোগ করুন</span>
+            <span>Add Light</span>
           </button>
         </div>
       </form>
@@ -629,7 +629,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
         {shukrParticles.length === 0 ? (
           <div className="text-center py-6 text-slate-500 text-xs font-subheading flex flex-col items-center gap-1.5">
             <Sparkles className="w-5 h-5 text-amber-400/50" />
-            <span>এখনও কোনো শুকরিয়ার আলো জমা হয়নি। একটি নিয়ামত লিখে সাবমিট করুন।</span>
+            <span>No light of gratitude saved yet. Write a blessing and submit it.</span>
           </div>
         ) : (
           shukrParticles.map((particle) => (
@@ -675,7 +675,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
             <div className="flex flex-wrap items-center gap-2">
               <span className="px-3 py-1 rounded-full text-xs font-mono font-medium tracking-wide bg-amber-500/15 text-amber-300 border border-amber-400/35 flex items-center gap-1.5 shadow-sm">
                 <BookOpen className="w-3.5 h-3.5 text-amber-400" />
-                DAILY LOG &amp; NOTES • রূহানী নোটবুক
+                DAILY LOG &amp; NOTES • SPIRITUAL NOTEBOOK
               </span>
               <span className="text-xs font-mono text-slate-400 flex items-center gap-1.5 bg-white/5 px-2.5 py-0.5 rounded-full border border-white/5">
                 <Calendar className="w-3.5 h-3.5 text-cyan-400" />
@@ -685,11 +685,11 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
             <h2 className="text-2xl sm:text-3xl font-bold font-heading text-white tracking-wide flex items-center gap-2.5">
               <span>The Cosmic Mirror</span>
               <span className="text-amber-400 text-lg font-normal font-sans opacity-85">
-                (রূহানী আয়না)
+                (Spiritual Mirror)
               </span>
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 max-w-2xl font-subheading leading-relaxed">
-              সকালের সংকল্পে ধ্রুবতারা নির্ধারণ, অন্তরের রূহানী আবহাওয়া পর্যবেক্ষণ এবং রাতের শান্ত মোরাকাবায় নফসের পুঙ্খানুপুঙ্খ হিসাব।
+              Set your North Star in the morning intent, check the state of your heart, and take a careful account of the nafs in a calm evening muraqabah.
             </p>
           </div>
 
@@ -706,7 +706,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
                 }`}
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>এক নজরে সব (All)</span>
+                <span>All</span>
               </button>
               <button
                 type="button"
@@ -718,7 +718,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
                 }`}
               >
                 <Sun className="w-3.5 h-3.5" />
-                <span>সকাল (Morning)</span>
+                <span>Morning</span>
               </button>
               <button
                 type="button"
@@ -730,7 +730,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
                 }`}
               >
                 <Moon className="w-3.5 h-3.5" />
-                <span>রাত (Evening)</span>
+                <span>Evening</span>
               </button>
             </div>
 
@@ -760,7 +760,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
       </div>
 
       {/* ========================================================
-          2. THE NORTH STAR (উজ্জ্বল ধ্রুবতারা — HERO FOCUS CARD)
+          2. THE NORTH STAR (HERO FOCUS CARD)
           FIX: Moved badge to header row so it NEVER overlaps input text!
          ======================================================== */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-slate-900/90 to-slate-950/95 border-2 border-amber-400/40 p-5 sm:p-7 shadow-[0_0_35px_rgba(245,158,11,0.18)] backdrop-blur-xl group hover:border-amber-400/60 transition-all duration-300">
@@ -781,11 +781,11 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
                     The North Star
                   </h3>
                   <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
-                    আজকের প্রধান একক লক্ষ্য
+                    Today's One Main Goal
                   </span>
                 </div>
                 <p className="text-xs text-slate-400 font-subheading">
-                  সারাদিনের সবচেয়ে গুরুত্বপূর্ণ একটি লক্ষ্য, যা তালহাকে চূড়ান্ত গন্তব্যের দিকে এগিয়ে নেবে।
+                  The single most important goal of the day, the one that moves Talha toward the final destination.
                 </p>
               </div>
             </div>
@@ -816,7 +816,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
               value={coreFocus}
               onChange={(e) => setCoreFocus(e.target.value)}
               onBlur={() => handleSave()}
-              placeholder="আজকের দিনে আমার সবচেয়ে গুরুত্বপূর্ণ একক লক্ষ্যটি কী, যা সম্পন্ন করলে আজকের দিনটি সফল?"
+              placeholder="What is the one most important goal that would make today a success?"
               className="w-full px-5 py-4 rounded-2xl bg-slate-950/80 border-2 border-amber-400/30 text-white placeholder-slate-500 text-sm sm:text-base font-subheading font-medium focus:outline-none focus:border-amber-400 focus:shadow-[0_0_25px_rgba(245,158,11,0.25)] transition duration-200"
             />
           </div>

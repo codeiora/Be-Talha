@@ -572,10 +572,7 @@ export function HifzSkyCanvas({
 
                   <div className="flex items-baseline justify-between">
                     <h4 className="text-lg font-bold font-heading text-white">
-                      {hoveredSurah.nameEnglish}{" "}
-                      <span className="text-xs font-normal font-bengali text-slate-400">
-                        ({hoveredSurah.nameBangla})
-                      </span>
+                      {hoveredSurah.nameEnglish}
                     </h4>
                     <span className="text-xs font-badge text-cyan-300">
                       {memAyahs}/{total} Ayahs

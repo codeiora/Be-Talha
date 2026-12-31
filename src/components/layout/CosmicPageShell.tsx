@@ -1,5 +1,6 @@
 "use client";
 
+import { LanguageToggle } from "@/i18n/LanguageProvider";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -118,7 +119,7 @@ export function CosmicPageShell({
             title="Return to Horizon (Home)"
           >
             <ArrowLeft className="w-3.5 h-3.5 text-cyan-400 group-hover:-translate-x-0.5 transition-transform" />
-            <span>Return Home</span>
+            <span className="hidden sm:inline whitespace-nowrap">Return Home</span>
           </Link>
 
           <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-white/10">
@@ -142,6 +143,7 @@ export function CosmicPageShell({
 
         {/* Right: Actions */}
         <div className="flex items-center gap-2">
+          <LanguageToggle />
           {/* Main Cosmic Hub Menu Button */}
           <button
             onClick={() => setIsMenuOpen(true)}
@@ -149,7 +151,7 @@ export function CosmicPageShell({
             title="Open side menu"
           >
             <Menu className="w-4 h-4 text-cyan-400 group-hover:rotate-90 transition-transform duration-300" />
-            <span className="text-xs">Cosmic Hub</span>
+            <span className="text-xs whitespace-nowrap">Cosmic Hub</span>
             <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
           </button>
 

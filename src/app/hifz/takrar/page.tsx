@@ -12,7 +12,7 @@ export default function TakrarPage() {
   return (
     <CosmicPageShell
       title="Takrar Studio"
-      bengaliTitle="তাকরার - পুনরাবৃত্তি ও গভীর আত্মস্থকরণ"
+      bengaliTitle="Takrar: Repetition to Make It Stick"
       activeModule="hifz"
     >
       <div className="space-y-6">

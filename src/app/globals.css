@@ -77,3 +77,22 @@ body {
   background-color: rgba(56, 189, 248, 0.25);
   color: #7dd3fc;
 }
+
+
+/* ---------- Bengali mode (EN | বাংলা switch) ---------- */
+/* Monospace and number styles have no Bengali letters, so fall back to the Bengali font */
+html.lang-bn .font-mono,
+html.lang-bn code,
+html.lang-bn .tabular-nums {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace, var(--font-bengali), sans-serif;
+}
+/* Wide letter spacing pulls Bengali letters apart; keep it light */
+html.lang-bn [class*="tracking-"] {
+  letter-spacing: 0.02em !important;
+}
+/* Bengali letters sit taller; give tight lines a little room */
+html.lang-bn .leading-none,
+html.lang-bn .leading-tight,
+html.lang-bn .leading-snug {
+  line-height: 1.4 !important;
+}

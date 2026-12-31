@@ -20,8 +20,10 @@ interface ConstellationSkyCanvasProps {
   connections: ConstellationConnection[];
   selectedMilestoneId: string | null;
   onSelectMilestone: (milestone: ConstellationMilestone) => void;
-  onToggleMilestone: (id: string) => void;
   soundEnabled: boolean;
+  starCount?: number;
+  ignitedCount?: number;
+  radiance?: number;
   onToggleSound: () => void;
 }
 
@@ -34,8 +36,10 @@ export function ConstellationSkyCanvas({
   connections,
   selectedMilestoneId,
   onSelectMilestone,
-  onToggleMilestone,
   soundEnabled,
+  starCount,
+  ignitedCount,
+  radiance,
   onToggleSound,
 }: ConstellationSkyCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -173,9 +177,10 @@ export function ConstellationSkyCanvas({
   };
 
   // Completion stats
-  const completedCount = milestones.filter((m) => m.completed).length;
-  const totalCount = milestones.length;
-  const radiancePct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+  const completedCount = ignitedCount ?? milestones.filter((m) => m.completed).length;
+  const totalCount = starCount ?? milestones.length;
+  const radiancePct =
+    radiance ?? (totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0);
 
   return (
     <div
@@ -482,34 +487,69 @@ export function ConstellationSkyCanvas({
                       />
                     </g>
                   ) : (
-                    /* Dormant / In-Progress Star Rendering */
-                    <g opacity={isHovered ? 0.95 : 0.65}>
-                      <circle
-                        r={baseRadius * 1.5}
-                        fill="none"
-                        stroke="#64748b"
-                        strokeWidth="1"
-                        strokeDasharray="2 3"
-                        className="transition-all duration-300 group-hover:stroke-cyan-400 group-hover:scale-110"
-                      />
-                      <circle
-                        r={baseRadius * 0.9}
-                        fill="rgba(56, 189, 248, 0.12)"
-                        className="transition-all duration-300 group-hover:fill-cyan-500/30"
-                      />
-                      <circle
-                        r={baseRadius * 0.45}
-                        fill="#94a3b8"
-                        className="transition-all duration-300 group-hover:fill-cyan-300"
-                      />
-                    </g>
+                    /* Dormant / In-Progress Star Rendering: glows brighter as progress grows */
+                    (() => {
+                      const p = Math.max(0, Math.min(100, milestone.progress ?? 0)) / 100;
+                      const accent = milestone.color || "#38bdf8";
+                      const ringR = baseRadius * 1.5;
+                      const circ = 2 * Math.PI * ringR;
+                      return (
+                        <g opacity={isHovered ? 1 : 0.6 + p * 0.35}>
+                          {p > 0 && (
+                            <circle
+                              r={baseRadius * (1.6 + p * 1.4)}
+                              fill={
+                                milestone.category === "beacon"
+                                  ? "url(#haloBeacon)"
+                                  : milestone.category === "roots"
+                                  ? "url(#haloGold)"
+                                  : "url(#haloCyan)"
+                              }
+                              opacity={0.15 + p * 0.55}
+                            />
+                          )}
+                          <circle
+                            r={ringR}
+                            fill="none"
+                            stroke="#64748b"
+                            strokeWidth="1"
+                            strokeDasharray="2 3"
+                            className="transition-all duration-300 group-hover:stroke-cyan-400"
+                          />
+                          {p > 0 && (
+                            <circle
+                              r={ringR}
+                              fill="none"
+                              stroke={accent}
+                              strokeWidth="1.6"
+                              strokeLinecap="round"
+                              strokeDasharray={`${circ * p} ${circ}`}
+                              transform="rotate(-90)"
+                              opacity={0.85}
+                            />
+                          )}
+                          <circle
+                            r={baseRadius * 0.9}
+                            fill="rgba(56, 189, 248, 0.12)"
+                            className="transition-all duration-300 group-hover:fill-cyan-500/30"
+                          />
+                          <circle
+                            r={baseRadius * (0.45 + p * 0.3)}
+                            fill={p > 0 ? accent : "#94a3b8"}
+                            fillOpacity={p > 0 ? 0.45 + p * 0.55 : 1}
+                            filter={p >= 0.5 ? "url(#starGlow)" : undefined}
+                            className="transition-all duration-300"
+                          />
+                        </g>
+                      );
+                    })()
                   )}
 
                   {/* Label Text below star */}
                   <text
                     y={baseRadius + 18}
                     textAnchor="middle"
-                    fill={isCompleted ? "#e2e8f0" : "#64748b"}
+                    fill={isCompleted ? "#e2e8f0" : (milestone.progress ?? 0) >= 50 ? "#cbd5e1" : "#64748b"}
                     fontSize={isCompleted ? "11px" : "10px"}
                     fontWeight={isCompleted ? "600" : "400"}
                     className="font-sans pointer-events-none transition-all duration-200 group-hover:fill-cyan-200 select-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]"
@@ -584,7 +624,11 @@ export function ConstellationSkyCanvas({
                     : "bg-slate-800 text-slate-400"
                 }`}
               >
-                {hoveredStar.completed ? "★ Ignited Star" : "○ Dormant Star"}
+                {hoveredStar.completed
+                  ? "★ Ignited Star"
+                  : (hoveredStar.progress ?? 0) > 0
+                  ? `${Math.round(hoveredStar.progress ?? 0)}%`
+                  : "○ Dormant Star"}
               </span>
             </div>
             <h4 className="text-sm font-semibold text-slate-100">
@@ -594,7 +638,7 @@ export function ConstellationSkyCanvas({
               {hoveredStar.description}
             </p>
             <div className="mt-2 text-[10px] text-cyan-400/80 font-mono">
-              Click star to inspect or ignite ↗
+              Click star to see details ↗
             </div>
           </motion.div>
         )}

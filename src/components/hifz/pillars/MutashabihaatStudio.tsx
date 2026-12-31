@@ -65,7 +65,7 @@ export function MutashabihaatStudio() {
             <h1 className="text-3xl sm:text-4xl font-heading font-bold text-white tracking-wide">
               Mutashabihaat Studio{" "}
               <span className="text-base sm:text-lg font-bengali font-normal text-rose-400">
-                (মুতাশাবিহাত - বিভ্রান্তিকর সদৃশ আয়াত)
+                (Mutashabihaat: confusingly similar ayahs)
               </span>
             </h1>
             <p className="text-sm font-subheading text-slate-300 max-w-2xl mt-1.5 leading-relaxed">

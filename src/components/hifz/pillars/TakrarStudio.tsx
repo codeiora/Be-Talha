@@ -57,7 +57,7 @@ export function TakrarStudio() {
             <h1 className="text-3xl sm:text-4xl font-heading font-bold text-white tracking-wide">
               Takrar Studio{" "}
               <span className="text-base sm:text-lg font-bengali font-normal text-purple-400">
-                (তাকরার - পুনরাবৃত্তি ও গভীর আত্মস্থকরণ)
+                (Takrar: repetition to make it stick)
               </span>
             </h1>
             <p className="text-sm font-subheading text-slate-300 max-w-2xl mt-1.5 leading-relaxed">
