@@ -17,7 +17,6 @@ import {
   Download,
   Upload,
   CalendarDays,
-  Bell,
 } from "lucide-react";
 import { downloadBackup, parseBackup, restoreBackup } from "@/lib/safeStorage";
 
@@ -111,20 +110,6 @@ const WORK_MODULES: HubModule[] = [
     icon: Flame,
     color: "text-amber-300 bg-amber-500/20 border-amber-400/40",
   },
-  {
-    id: "calendar",
-    title: "Calendar",
-    description: "Your events by month, week and day, with prayer times, Hifz dates and milestones alongside.",
-    icon: CalendarDays,
-    color: "text-sky-300 bg-sky-500/20 border-sky-400/40",
-  },
-  {
-    id: "notifications",
-    title: "Notifications",
-    description: "Every alert in one place, and which ones you want to get.",
-    icon: Bell,
-    color: "text-cyan-300 bg-cyan-500/20 border-cyan-400/40",
-  },
 ];
 
 // 2. RIGHT COLUMN: Sanctuary & Principles
@@ -142,6 +127,13 @@ const VISIT_MODULES: HubModule[] = [
     description: "Daily Salah tracker, prayer timetable, and weekly-monthly-yearly analytics.",
     icon: Clock,
     color: "text-emerald-300 bg-emerald-500/20 border-emerald-400/40",
+  },
+  {
+    id: "calendar",
+    title: "Calendar",
+    description: "Your events by month, week and day, with prayer times, Hifz dates and milestones alongside.",
+    icon: CalendarDays,
+    color: "text-sky-300 bg-sky-500/20 border-sky-400/40",
   },
   {
     id: "codex",
