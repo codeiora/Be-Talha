@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { localDateKey } from "@/hooks/useTodayKey";
 import {
   Flame,
   Award,
@@ -57,7 +58,7 @@ export function AmukhtaDiligenceCards({
   const criticalCount = memorized.filter((p) => p.luminosityState === "critical").length;
 
   // 4. Streak Alert: check if user revised today
-  const today = new Date().toISOString().split("T")[0];
+  const today = localDateKey(new Date());
   const revisedToday = streakData.lastRevisionDate === today;
 
   return (
@@ -150,7 +151,7 @@ export function AmukhtaDiligenceCards({
           {revisedToday ? (
             <div className="flex items-center gap-2 text-xs font-badge text-emerald-400">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>Today's revision is done! Your streak is safe.</span>
+              <span>Today&apos;s revision is done! Your streak is safe.</span>
             </div>
           ) : (
             <div className="flex items-center gap-2 text-xs font-badge text-rose-300 bg-rose-950/40 p-2 rounded-xl border border-rose-500/30">

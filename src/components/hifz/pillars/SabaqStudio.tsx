@@ -52,6 +52,7 @@ import {
   loadReflections,
   saveReflections,
   addSabqiItem,
+  SABQI_DAYS,
 } from "@/lib/hifzStorage";
 import { QURAN_SURAHS, getSurahMeta, getAyahAudioUrl } from "@/lib/quranData";
 import { FacetedIlluminatedStar } from "@/components/hifz/FacetedStar";
@@ -63,6 +64,8 @@ interface AyahData {
   translationEn: string;
   translationBn?: string;
   isLoading?: boolean;
+  /** true when the ayah couldn't be fetched: nothing is shown or saved as its text (D1) */
+  failed?: boolean;
 }
 
 // Built-in offline Quran text & English / Bengali translations for instant response
@@ -177,6 +180,9 @@ export function SabaqStudio() {
   const [reciter, setReciter] = useState<ReciterId>("husary");
   const [playingAyah, setPlayingAyah] = useState<number | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  // Whether audio should keep playing when the ayah changes; follows the player's real play/pause events (D5)
+  const isPlayingRef = useRef(false);
+  const [ayahRetry, setAyahRetry] = useState(0);
   const [takrarTarget, setTakrarTarget] = useState<number>(5); // 5x default loop
   const [takrarCurrentLoop, setTakrarCurrentLoop] = useState<number>(1);
   const [playbackSpeed, setPlaybackSpeed] = useState<number>(1);
@@ -280,6 +286,8 @@ export function SabaqStudio() {
     }
     setRecordingDuration(0);
     setVoiceMirrorError(null);
+    // runs only when the ayah changes; the recording state is read as it is at that moment
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusedAyah]);
 
   // Clean up Voice Mirror on unmount
@@ -351,8 +359,12 @@ export function SabaqStudio() {
             const cached = localStorage.getItem(localKey);
             if (cached) {
               const parsed = JSON.parse(cached);
-              results[aNum] = parsed;
-              continue;
+              // Older caches could hold stand-in text; those are fetched again
+              if (parsed && parsed.arabic && !String(parsed.arabic).startsWith("آية رقم")) {
+                results[aNum] = parsed;
+                continue;
+              }
+              localStorage.removeItem(localKey);
             }
           } catch {
             // ignore
@@ -366,7 +378,9 @@ export function SabaqStudio() {
           );
           if (res.ok) {
             const data = await res.json();
-            if (data.code === 200 && data.data?.length >= 2) {
+            const first = data?.data?.[0];
+            // Only accept the ayah that was asked for
+            if (data.code === 200 && data.data?.length >= 2 && first?.numberInSurah === aNum && first?.surah?.number === sabaqSurah) {
               const ayahItem: AyahData = {
                 number: aNum,
                 arabic: data.data[0].text,
@@ -376,7 +390,11 @@ export function SabaqStudio() {
               results[aNum] = ayahItem;
 
               if (typeof window !== "undefined") {
-                localStorage.setItem(localKey, JSON.stringify(ayahItem));
+                try {
+                  localStorage.setItem(localKey, JSON.stringify(ayahItem));
+                } catch {
+                  /* cache only */
+                }
               }
               continue;
             }
@@ -385,13 +403,8 @@ export function SabaqStudio() {
           // fallback
         }
 
-        // 4. Graceful fallback placeholder
-        results[aNum] = {
-          number: aNum,
-          arabic: `آية رقم ${aNum} من سورة ${currentSurahMeta.nameArabic}`,
-          translationEn: `Verse ${aNum} of Surah ${currentSurahMeta.nameEnglish}.`,
-          translationBn: `Surah ${currentSurahMeta.nameEnglish}, ayah ${aNum}`,
-        };
+        // 4. Could not load: marked as failed, never filled with stand-in text (D1)
+        results[aNum] = { number: aNum, arabic: "", translationEn: "", translationBn: "", failed: true };
       }
 
       if (!isCancelled) {
@@ -405,7 +418,7 @@ export function SabaqStudio() {
     return () => {
       isCancelled = true;
     };
-  }, [sabaqSurah, targetAyahs, currentSurahMeta]);
+  }, [sabaqSurah, targetAyahs, currentSurahMeta, ayahRetry]);
 
   // Audio setup and looper logic
   useEffect(() => {
@@ -425,6 +438,7 @@ export function SabaqStudio() {
         setTakrarCurrentLoop(1);
         if (autoAdvance && playingAyah !== null && playingAyah < ayahEnd) {
           const nextAyah = playingAyah + 1;
+          isPlayingRef.current = true;
           setPlayingAyah(nextAyah);
           setFocusedAyah(nextAyah);
         } else {
@@ -433,8 +447,14 @@ export function SabaqStudio() {
       }
     };
 
-    const handlePlay = () => setIsPlaying(true);
-    const handlePause = () => setIsPlaying(false);
+    const handlePlay = () => {
+      isPlayingRef.current = true;
+      setIsPlaying(true);
+    };
+    const handlePause = () => {
+      isPlayingRef.current = false;
+      setIsPlaying(false);
+    };
 
     audio.addEventListener("ended", handleEnded);
     audio.addEventListener("play", handlePlay);
@@ -447,31 +467,60 @@ export function SabaqStudio() {
     };
   }, [takrarTarget, takrarCurrentLoop, autoAdvance, playingAyah, ayahEnd]);
 
-  // Update audio source when playingAyah changes
+  // Play/stop always follows what is on screen (D5):
+  // - a new ayah (from the button, the arrows or auto-advance) plays only if audio was playing
+  // - a new reciter swaps the voice without starting playback that was stopped
+  // - speed changes only the speed
   useEffect(() => {
     if (!audioRef.current || playingAyah === null) return;
     const audio = audioRef.current;
+    const wasPlaying = !audio.paused || isPlayingRef.current;
     audio.src = getAyahAudioUrl(sabaqSurah, playingAyah, reciter);
     audio.playbackRate = playbackSpeed;
     audio.currentTime = 0;
-    audio.play().catch(() => {
-      setIsPlaying(false);
-    });
-  }, [playingAyah, sabaqSurah, reciter, playbackSpeed]);
+    if (wasPlaying) {
+      audio.play().catch(() => setIsPlaying(false));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playingAyah, reciter]);
+
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.playbackRate = playbackSpeed;
+  }, [playbackSpeed]);
+
+  // Changing the surah stops the previous surah's audio
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (audio) audio.pause();
+    setPlayingAyah(null);
+    setIsPlaying(false);
+  }, [sabaqSurah]);
+
+  // Leaving the page stops the audio
+  useEffect(() => {
+    return () => {
+      const audio = audioRef.current;
+      if (audio) {
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
+      }
+    };
+  }, []);
 
   const togglePlayAyah = (aNum: number) => {
     if (!audioRef.current) return;
     if (playingAyah === aNum && isPlaying) {
       audioRef.current.pause();
-      setIsPlaying(false);
+    } else if (playingAyah === aNum) {
+      // Same ayah, paused: carry on. The button shows "playing" only once audio really starts
+      audioRef.current.play().catch(() => setIsPlaying(false));
     } else {
+      // New ayah: the source effect loads it and starts it
+      isPlayingRef.current = true;
       setPlayingAyah(aNum);
       setFocusedAyah(aNum);
       setTakrarCurrentLoop(1);
-      audioRef.current.src = getAyahAudioUrl(sabaqSurah, aNum, reciter);
-      audioRef.current.playbackRate = playbackSpeed;
-      audioRef.current.play().catch(() => {});
-      setIsPlaying(true);
     }
   };
 
@@ -629,15 +678,18 @@ export function SabaqStudio() {
         ? item.memorizedAyahs.filter((a) => a !== aNum)
         : [...item.memorizedAyahs, aNum].sort((a, b) => a - b);
 
-      current[idx] = {
-        ...item,
-        memorizedAyahs: newAyahs,
-        isFullyMemorized: newAyahs.length === total,
-        lastRevisedAt: now,
-        luminosityState: "radiant",
-        luminosityScore: 100,
-        daysSinceRevision: 0,
-      };
+      // Ticking an ayah counts as revising the surah; unticking one does not (D3)
+      current[idx] = exists
+        ? { ...item, memorizedAyahs: newAyahs, isFullyMemorized: newAyahs.length === total }
+        : {
+            ...item,
+            memorizedAyahs: newAyahs,
+            isFullyMemorized: newAyahs.length === total,
+            lastRevisedAt: now,
+            luminosityState: "radiant",
+            luminosityScore: 100,
+            daysSinceRevision: 0,
+          };
     } else {
       current.push({
         surahNumber: sabaqSurah,
@@ -691,7 +743,8 @@ export function SabaqStudio() {
     const current = loadHifzProgress();
     const total = currentSurahMeta.totalAyahs;
     const now = Date.now();
-    const sevenDaysLater = now + 7 * 24 * 60 * 60 * 1000;
+    // One Sabqi rule everywhere: a new portion stays in Sabqi for SABQI_DAYS days (D2)
+    const sevenDaysLater = now + SABQI_DAYS * 24 * 60 * 60 * 1000;
 
     const idx = current.findIndex((p) => p.surahNumber === sabaqSurah);
     let updatedProgress: HifzSurahProgress[];
@@ -801,7 +854,9 @@ export function SabaqStudio() {
   const handleSaveReflection = (ayahNum: number) => {
     if (!reflectionInputText.trim()) return;
 
-    const ayahText = ayahsMap[ayahNum]?.arabic || "";
+    // A verse that failed to load saves no stand-in text with the note (D1)
+    const ayahData = ayahsMap[ayahNum];
+    const ayahText = ayahData && !ayahData.failed ? ayahData.arabic : "";
     const newNote: AyahReflectionNote = {
       id: `ref-${Date.now()}`,
       surahNumber: sabaqSurah,
@@ -869,10 +924,29 @@ export function SabaqStudio() {
   const firstWord = arabicWords.length > 0 ? arabicWords[0] : "";
   const remainingWords = arabicWords.length > 1 ? arabicWords.slice(1).join(" ") : "";
 
-  const currentTranslationText =
-    translationLang === "bn" && activeAyahData?.translationBn
-      ? activeAyahData.translationBn
-      : activeAyahData?.translationEn;
+  // The Bengali slot shows only Bengali; if it is missing it says so instead of showing English (D9)
+  const translationFor = (a?: AyahData) => {
+    if (!a) return undefined;
+    if (a.failed) return "The translation couldn't be loaded.";
+    if (translationLang === "bn") return a.translationBn || "The Bengali translation couldn't be loaded for this verse.";
+    return a.translationEn;
+  };
+  const currentTranslationText = translationFor(activeAyahData);
+  const ayahLoadError = (
+    <span dir="ltr" className="inline-flex flex-wrap items-center gap-2 text-sm font-sans text-rose-200 align-middle">
+      This verse couldn&apos;t be loaded. Check the connection and
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          setAyahRetry((n) => n + 1);
+        }}
+        className="px-2 py-0.5 rounded-lg bg-rose-500/20 border border-rose-400/40 text-rose-100 text-xs"
+      >
+        Try again
+      </button>
+    </span>
+  );
 
   return (
     <div className="space-y-6 select-text">
@@ -1129,7 +1203,7 @@ export function SabaqStudio() {
                 <div className="flex items-center justify-between font-badge">
                   <span className="text-amber-200">Verse #{playingAyah} Looping</span>
                   <span className="text-amber-400 font-bold">
-                    Loop {takrarCurrentLoop} of {takrarTarget === 0 ? "∞" : takrarTarget}
+                    {`Loop ${takrarCurrentLoop} of ${takrarTarget === 0 ? "∞" : takrarTarget}`}
                   </span>
                 </div>
                 {takrarTarget > 0 && (
@@ -1376,7 +1450,7 @@ export function SabaqStudio() {
                   <div className="flex items-center justify-between pb-4 border-b border-white/10">
                     <div className="flex items-center gap-2">
                       <span className="px-3 py-1 rounded-xl bg-slate-900 border border-white/10 text-emerald-400 font-badge text-xs">
-                        Verse #{focusedAyah} (Verse {focusedAyah - ayahStart + 1} of {targetAyahs.length})
+                        {`Verse #${focusedAyah} (Verse ${focusedAyah - ayahStart + 1} of ${targetAyahs.length})`}
                       </span>
                       {isCurrentAyahChecked && (
                         <span className="flex items-center gap-1 text-[11px] font-badge text-emerald-400 bg-emerald-950/70 border border-emerald-500/30 px-2.5 py-0.5 rounded-lg">
@@ -1452,6 +1526,8 @@ export function SabaqStudio() {
                             {remainingWords}
                           </span>
                         </span>
+                      ) : activeAyahData?.failed ? (
+                        ayahLoadError
                       ) : (
                         activeAyahData?.arabic || "..."
                       )}
@@ -1782,7 +1858,7 @@ export function SabaqStudio() {
                                 className="p-3.5 rounded-2xl bg-slate-950/80 border border-purple-500/20 text-xs font-subheading flex items-start justify-between gap-2 text-purple-200"
                               >
                                 <div className="space-y-1">
-                                  <p className="italic leading-relaxed font-bengali text-slate-100">&ldquo;{r.reflection}&rdquo;</p>
+                                  <p className="italic leading-relaxed font-bengali text-slate-100">&ldquo;<span data-no-translate>{r.reflection}</span>&rdquo;</p>
                                   <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400 font-badge">
                                     <span>
                                       {new Date(r.createdAt).toLocaleDateString("en-US", {
@@ -1881,7 +1957,7 @@ export function SabaqStudio() {
                       }`}
                       title={`Click to listen and view verse #${aNum}`}
                     >
-                      {ayahItem?.arabic || "..."}
+                      {ayahItem?.failed ? ayahLoadError : ayahItem?.arabic || "..."}
                       <span className="inline-block text-xl sm:text-2xl text-amber-400/80 mx-2 select-none">
                         ۝{aNum}
                       </span>
@@ -1924,9 +2000,7 @@ export function SabaqStudio() {
                       }`}
                     >
                       &ldquo;
-                      {translationLang === "bn" && ayahsMap[mushafFocusedAyah]?.translationBn
-                        ? ayahsMap[mushafFocusedAyah]?.translationBn
-                        : ayahsMap[mushafFocusedAyah]?.translationEn || "Loading translation..."}
+                      {translationFor(ayahsMap[mushafFocusedAyah]) || "Loading translation..."}
                       &rdquo;
                     </p>
                   </div>
@@ -2001,7 +2075,7 @@ export function SabaqStudio() {
                       <span>Automatic Sabqi Revision Scheduled:</span>
                     </div>
                     <p className="text-slate-300 font-subheading leading-relaxed">
-                      This portion has been automatically scheduled in tomorrow&apos;s **Sabqi (Recent Revision)** orbit. It will remain in active daily rotation for the next 7 to 10 days to solidify retention.
+                      {`This portion has been automatically scheduled in tomorrow's **Sabqi (Recent Revision)** orbit. It stays in daily Sabqi rotation for the next ${SABQI_DAYS} days, then moves to Amukhta by itself.`}
                     </p>
                   </div>
 
@@ -2185,7 +2259,7 @@ export function SabaqStudio() {
 
                                 {/* Quoted Reflection Note in designated Atma Bengali font */}
                                 <p className="text-sm text-slate-100 leading-relaxed italic font-bengali bg-black/30 p-3.5 rounded-2xl border border-white/5 select-text">
-                                  &ldquo;{r.reflection}&rdquo;
+                                  &ldquo;<span data-no-translate>{r.reflection}</span>&rdquo;
                                 </p>
                               </div>
 

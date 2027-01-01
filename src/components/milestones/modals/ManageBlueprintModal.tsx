@@ -25,6 +25,8 @@ interface ManageBlueprintModalProps {
   onClose: () => void;
   blueprint: BlueprintSparkItem[];
   onSaveBlueprint: (updated: BlueprintSparkItem[]) => void;
+  // "corrupt" when the saved routine could not be read: changes are blocked so it is never overwritten
+  status?: "loading" | "ready" | "corrupt";
 }
 
 export function ManageBlueprintModal({
@@ -32,6 +34,7 @@ export function ManageBlueprintModal({
   onClose,
   blueprint,
   onSaveBlueprint,
+  status = "ready",
 }: ManageBlueprintModalProps) {
   const [items, setItems] = useState<BlueprintSparkItem[]>(blueprint);
   const [newTitle, setNewTitle] = useState("");
@@ -42,10 +45,11 @@ export function ManageBlueprintModal({
   const [isSavedNotice, setIsSavedNotice] = useState(false);
 
   if (!isOpen) return null;
+  const locked = status !== "ready";
 
   const handleAddItem = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle.trim()) return;
+    if (locked || !newTitle.trim()) return;
 
     const newItem: BlueprintSparkItem = {
       id: `bp-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
@@ -63,12 +67,14 @@ export function ManageBlueprintModal({
   };
 
   const handleDeleteItem = (id: string) => {
+    if (locked) return;
     const updated = items.filter((item) => item.id !== id);
     setItems(updated);
     onSaveBlueprint(updated);
   };
 
   const handleResetDefault = () => {
+    if (locked) return;
     setItems(DEFAULT_DAILY_BLUEPRINT);
     onSaveBlueprint(DEFAULT_DAILY_BLUEPRINT);
     setIsSavedNotice(true);
@@ -103,6 +109,12 @@ export function ManageBlueprintModal({
               <p className="text-xs font-subheading text-slate-400">
                 Configure recurring anchor habits (Salat, Hifz, Workout, Routine) to instantly seed your day with 1 click.
               </p>
+              {status === "corrupt" && (
+                <p className="text-xs font-subheading text-rose-300">
+                  Your saved routine couldn&apos;t be read. A copy was kept aside, and nothing here will be saved over it.
+                </p>
+              )}
+              {status === "loading" && <p className="text-xs font-subheading text-slate-500">Loading your routine…</p>}
             </div>
 
             <button
@@ -214,7 +226,7 @@ export function ManageBlueprintModal({
                         {catMeta.label}
                       </span>
                       <span className="text-xs font-subheading text-white truncate flex-1">
-                        {item.title}
+                        <span data-no-translate>{item.title}</span>
                       </span>
                     </div>
 

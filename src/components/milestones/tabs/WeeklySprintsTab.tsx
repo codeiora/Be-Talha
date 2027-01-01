@@ -150,8 +150,8 @@ export function WeeklySprintsTab({
                     className="w-full bg-slate-900 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs font-subheading text-slate-200 focus:outline-none focus:border-amber-400"
                   >
                     <option value="">Not linked to a monthly orbit</option>
-                    {monthlyOrbits.map((o) => (
-                      <option key={o.id} value={o.id}>
+                    {monthlyOrbits.filter((o) => !o.reviewStatus).map((o) => (
+                      <option data-no-translate key={o.id} value={o.id}>
                         {o.title}
                       </option>
                     ))}
@@ -243,7 +243,7 @@ export function WeeklySprintsTab({
                     </span>
                   </div>
                   <h3 className={`text-base font-semibold transition ${goal.completed ? "text-slate-400 line-through" : "text-white"}`}>
-                    {goal.title}
+                    <span data-no-translate>{goal.title}</span>
                   </h3>
                 </div>
 
@@ -294,8 +294,8 @@ export function WeeklySprintsTab({
                     className="flex-1 min-w-0 truncate rounded-lg bg-slate-950/80 border border-white/10 focus:border-amber-400/40 outline-none px-2 py-1 text-slate-200"
                   >
                     <option value="">Not linked to a monthly orbit</option>
-                    {monthlyOrbits.map((o) => (
-                      <option key={o.id} value={o.id}>
+                    {monthlyOrbits.filter((o) => !o.reviewStatus).map((o) => (
+                      <option data-no-translate key={o.id} value={o.id}>
                         {o.title}
                       </option>
                     ))}

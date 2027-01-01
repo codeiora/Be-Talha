@@ -177,7 +177,7 @@ export function OrbitEditorModal({ open, editing, onClose, onSave }: OrbitEditor
 
             {/* Measure */}
             <div className="space-y-2">
-              <label className="text-xs font-subheading text-slate-300">How it's measured</label>
+              <label className="text-xs font-subheading text-slate-300">How it&apos;s measured</label>
               <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-900/80 border border-white/10">
                 {([
                   { id: "count", label: "By count", icon: Hash },
@@ -257,7 +257,7 @@ export function OrbitEditorModal({ open, editing, onClose, onSave }: OrbitEditor
                             className="flex items-center gap-2 rounded-xl bg-slate-900/70 border border-white/5 px-3 py-1.5 text-sm text-slate-200"
                           >
                             <span className="text-[11px] font-mono text-amber-400/70 w-5">{i + 1}.</span>
-                            <span className={`flex-1 truncate ${s.done ? "line-through text-slate-500" : ""}`}>{s.title}</span>
+                            <span className={`flex-1 truncate ${s.done ? "line-through text-slate-500" : ""}`}><span data-no-translate>{s.title}</span></span>
                             <button
                               type="button"
                               onClick={() => set("steps", draft.steps.filter((x) => x.id !== s.id))}

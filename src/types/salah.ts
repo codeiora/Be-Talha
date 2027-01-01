@@ -79,6 +79,8 @@ export interface DailySalahRecord {
   tahajjud?: boolean;
   ishraq?: boolean;
   notes?: string;
+  /** When the day's record was confirmed with Submit */
+  submittedAt?: number;
   updatedAt: number;
 }
 

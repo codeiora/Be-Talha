@@ -11,6 +11,8 @@ import {
   BENGALI_MONTHS,
 } from "@/types/salah";
 
+import { readJSON, writeJSON, isObject } from "@/lib/safeStorage";
+
 export const STORAGE_KEY_SALAH = "be_talha_salah_tracker_v2";
 
 export function formatDateKey(date: Date): string {
@@ -118,31 +120,19 @@ export function loadSalahRecords(): Record<string, DailySalahRecord> {
   if (typeof window === "undefined") {
     return {};
   }
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY_SALAH);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === "object" && Object.keys(parsed).length > 0) {
-        return parsed;
-      }
-    }
-  } catch (err) {
-    console.error("Failed to read salah records from localStorage:", err);
-  }
-
-  // If no records, generate seed data and persist
-  const seed = generateSeedData();
-  saveAllSalahRecords(seed);
-  return seed;
+  const r = readJSON<Record<string, DailySalahRecord>>(STORAGE_KEY_SALAH, {}, isObject);
+  if (r.status === "ok") return r.value;
+  // Unreadable data is set aside (and the user told) instead of being replaced with sample data
+  if (r.status === "corrupt") return {};
+  // First run only: sample history so the charts have something to show
+  const seeded = generateSeedData();
+  saveAllSalahRecords(seeded);
+  return seeded;
 }
 
 export function saveAllSalahRecords(records: Record<string, DailySalahRecord>): void {
   if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(STORAGE_KEY_SALAH, JSON.stringify(records));
-  } catch (err) {
-    console.error("Failed to write salah records to localStorage:", err);
-  }
+  writeJSON(STORAGE_KEY_SALAH, records);
 }
 
 export function getOrCreateRecordForDate(
@@ -210,16 +200,17 @@ export function calculateWeeklyStats(
     let mCount = 0;
     let uCount = 0;
 
+    // Every waqt of every day so far counts, marked or not (C4); days still ahead don't count yet
+    const counts = dateKey <= todayStr;
     (["fajr", "dhuhr", "asr", "maghrib", "isha"] as PrayerKey[]).forEach((pKey) => {
       const st = rec.prayers[pKey] || "unmarked";
+      if (counts) prayerBreakdown[pKey].total++;
       if (st === "prayed") {
         pCount++;
         prayerBreakdown[pKey].prayed++;
-        prayerBreakdown[pKey].total++;
       } else if (st === "missed") {
         mCount++;
         prayerBreakdown[pKey].missed++;
-        prayerBreakdown[pKey].total++;
       } else {
         uCount++;
       }
@@ -227,7 +218,7 @@ export function calculateWeeklyStats(
 
     totalPrayed += pCount;
     totalMissed += mCount;
-    totalPrayersExpected += 5;
+    if (counts) totalPrayersExpected += 5;
 
     days.push({
       date: dateKey,
@@ -247,8 +238,7 @@ export function calculateWeeklyStats(
   const thursDate = new Date(runner);
   thursDate.setDate(thursDate.getDate() - 1);
 
-  const completed = totalPrayed + totalMissed;
-  const completionRate = completed > 0 ? Math.round((totalPrayed / completed) * 100) : 0;
+  const completionRate = totalPrayersExpected > 0 ? Math.round((totalPrayed / totalPrayersExpected) * 100) : 0;
 
   return {
     startDate: formatDateKey(fridayStart),
@@ -284,6 +274,7 @@ export function calculateMonthlyStats(
   };
 
   const weekdayNamesBn = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  let totalExpected = 0;
 
   for (let day = 1; day <= totalDays; day++) {
     const d = new Date(year, monthIndex, day);
@@ -294,21 +285,22 @@ export function calculateMonthlyStats(
     let pCount = 0;
     let mCount = 0;
 
+    const counts = dateKey <= todayStr;
     (["fajr", "dhuhr", "asr", "maghrib", "isha"] as PrayerKey[]).forEach((pKey) => {
       const st = rec.prayers[pKey] || "unmarked";
+      if (counts) prayerBreakdown[pKey].total++;
       if (st === "prayed") {
         pCount++;
         prayerBreakdown[pKey].prayed++;
-        prayerBreakdown[pKey].total++;
       } else if (st === "missed") {
         mCount++;
         prayerBreakdown[pKey].missed++;
-        prayerBreakdown[pKey].total++;
       }
     });
 
     totalPrayed += pCount;
     totalMissed += mCount;
+    if (counts) totalExpected += 5;
 
     days.push({
       date: dateKey,
@@ -328,8 +320,8 @@ export function calculateMonthlyStats(
     item.rate = item.total > 0 ? Math.round((item.prayed / item.total) * 100) : 0;
   });
 
-  const totalMarked = totalPrayed + totalMissed;
-  const completionRate = totalMarked > 0 ? Math.round((totalPrayed / totalMarked) * 100) : 0;
+  // Share of all waqts so far (C4), not only the ones that were marked
+  const completionRate = totalExpected > 0 ? Math.round((totalPrayed / totalExpected) * 100) : 0;
 
   return {
     year,

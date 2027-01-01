@@ -12,10 +12,6 @@ interface MadrasahRoutineViewProps {
   routine: SabaqDailyRoutine;
   progressList: HifzSurahProgress[];
   mutashabihatList: MutashabihatItem[];
-  onUpdateRoutine?: (updated: SabaqDailyRoutine) => void;
-  onRecordRevision?: (surahNumber: number) => void;
-  onOpenZenMode?: (surahNumber: number, startAyah?: number) => void;
-  onAddMutashabihat?: () => void;
 }
 
 export function MadrasahRoutineView({

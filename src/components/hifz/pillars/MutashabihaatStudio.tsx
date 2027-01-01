@@ -9,6 +9,8 @@ import {
   BookOpen,
   ArrowRight,
   HelpCircle,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import {
   MutashabihatItem,
@@ -24,15 +26,31 @@ export function MutashabihaatStudio() {
   const [items, setItems] = useState<MutashabihatItem[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [editing, setEditing] = useState<MutashabihatItem | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
     setItems(loadMutashabihat());
   }, []);
 
+  // Adds a new pair, or replaces the one being edited (D7)
   const handleSaveItem = (item: MutashabihatItem) => {
-    const updated = [item, ...items];
+    const exists = items.some((i) => i.id === item.id);
+    const updated = exists ? items.map((i) => (i.id === item.id ? item : i)) : [item, ...items];
     setItems(updated);
     saveMutashabihat(updated);
+  };
+
+  const handleDeleteItem = (id: string) => {
+    const updated = items.filter((i) => i.id !== id);
+    setItems(updated);
+    saveMutashabihat(updated);
+    setConfirmDeleteId(null);
+  };
+
+  const openAdd = () => {
+    setEditing(null);
+    setIsAddModalOpen(true);
   };
 
   const filteredItems = items.filter((item) => {
@@ -74,7 +92,7 @@ export function MutashabihaatStudio() {
           </div>
 
           <button
-            onClick={() => setIsAddModalOpen(true)}
+            onClick={openAdd}
             className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/50 text-rose-200 text-xs font-badge transition shadow-lg shrink-0"
           >
             <Plus className="w-4 h-4" />
@@ -126,9 +144,31 @@ export function MutashabihaatStudio() {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-white/10">
                   <h3 className="text-base font-heading font-bold text-white flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-rose-400" />
-                    <span>{item.title}</span>
+                    <span><span data-no-translate>{item.title}</span></span>
                   </h3>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditing(item);
+                        setIsAddModalOpen(true);
+                      }}
+                      title="Edit"
+                      className="p-1.5 rounded-lg text-slate-500 hover:text-rose-200 hover:bg-white/5 transition"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => (confirmDeleteId === item.id ? handleDeleteItem(item.id) : setConfirmDeleteId(item.id))}
+                      onMouseLeave={() => setConfirmDeleteId((c) => (c === item.id ? null : c))}
+                      title="Delete"
+                      className={`p-1.5 rounded-lg transition ${
+                        confirmDeleteId === item.id ? "text-rose-100 bg-rose-500/25" : "text-slate-500 hover:text-rose-300 hover:bg-white/5"
+                      }`}
+                    >
+                      {confirmDeleteId === item.id ? <span className="text-[10px] px-0.5">Delete?</span> : <Trash2 className="w-3.5 h-3.5" />}
+                    </button>
                     {(item.tags || []).map((tag) => (
                       <span
                         key={tag}
@@ -186,7 +226,7 @@ export function MutashabihaatStudio() {
                       Key Contrast & Difference:
                     </span>
                     <p className="font-subheading text-slate-300 leading-relaxed">
-                      {item.differenceNote}
+                      <span data-no-translate>{item.differenceNote}</span>
                     </p>
                   </div>
                   {item.tip && (
@@ -196,7 +236,7 @@ export function MutashabihaatStudio() {
                         Memory Anchor Rule:
                       </span>
                       <p className="font-subheading text-amber-200/90 leading-relaxed">
-                        {item.tip}
+                        <span data-no-translate>{item.tip}</span>
                       </p>
                     </div>
                   )}
@@ -208,11 +248,18 @@ export function MutashabihaatStudio() {
       </div>
 
       {/* Add Modal */}
-      <AddMutashabihatModal
-        isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
-        onSave={handleSaveItem}
-      />
+      {isAddModalOpen && (
+        <AddMutashabihatModal
+          key={editing?.id ?? "new"}
+          isOpen
+          initial={editing}
+          onClose={() => {
+            setIsAddModalOpen(false);
+            setEditing(null);
+          }}
+          onSave={handleSaveItem}
+        />
+      )}
     </div>
   );
 }

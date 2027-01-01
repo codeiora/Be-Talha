@@ -190,7 +190,7 @@ export function DeepWorkOrbitModal({
             </div>
 
             <h2 className="text-xl sm:text-2xl font-bold font-heading text-white max-w-xl mx-auto leading-relaxed">
-              {task.title}
+              <span data-no-translate>{task.title}</span>
             </h2>
           </div>
 

@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, ChevronRight, ArrowRightCircle, Flame, Archive, Moon, X, CircleDot } from "lucide-react";
+import { ChevronLeft, ChevronRight, ArrowRightCircle, Flame, Archive, Moon, X, CircleDot, Trash2 } from "lucide-react";
 import { MonthlyOrbitGoal, WeeklySprintGoal } from "@/types/milestones";
 import { MONTH_NAMES, computeOrbitProgress, monthIndex, overallProgress, toBn } from "@/lib/monthlyOrbits";
 
@@ -208,9 +208,11 @@ interface YearAtAGlanceProps {
   reviewIdx: number | null;
   onOpenReview: () => void;
   onJumpToCurrent: () => void;
+  /** Deletes an orbit that hasn't been reviewed yet (e.g. one carried into a later month) (E6) */
+  onDeleteOrbit: (id: string) => void;
 }
 
-export function YearAtAGlance({ orbits, sprints, currentIdx, reviewIdx, onOpenReview, onJumpToCurrent }: YearAtAGlanceProps) {
+export function YearAtAGlance({ orbits, sprints, currentIdx, reviewIdx, onOpenReview, onJumpToCurrent, onDeleteOrbit }: YearAtAGlanceProps) {
   const curYear = Math.floor(currentIdx / 12);
   const curMonth = currentIdx % 12;
 
@@ -229,8 +231,21 @@ export function YearAtAGlance({ orbits, sprints, currentIdx, reviewIdx, onOpenRe
     return Math.min(curYear, ...(years.length ? years : [curYear]));
   }, [orbits, curYear]);
 
+  // Later years are reachable when an orbit was carried into them (E6)
+  const lastYear = useMemo(() => {
+    const years = orbits.map((o) => o.year).filter((y) => Number.isFinite(y));
+    return Math.max(curYear, ...(years.length ? years : [curYear]));
+  }, [orbits, curYear]);
+
   const [year, setYear] = useState(curYear);
   const [selected, setSelected] = useState<number | null>(null);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+
+  // When the year changes at midnight, the view follows it (E3)
+  useEffect(() => {
+    setYear(curYear);
+    setSelected(null);
+  }, [curYear]);
 
   const selList = selected !== null ? byMonth.get(selected) ?? [] : [];
 
@@ -255,7 +270,7 @@ export function YearAtAGlance({ orbits, sprints, currentIdx, reviewIdx, onOpenRe
           <button
             type="button"
             onClick={() => { setYear((y) => y + 1); setSelected(null); }}
-            disabled={year >= curYear}
+            disabled={year >= lastYear}
             aria-label="Next year"
             className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 disabled:opacity-25 disabled:hover:bg-transparent"
           >
@@ -359,10 +374,10 @@ export function YearAtAGlance({ orbits, sprints, currentIdx, reviewIdx, onOpenRe
               </button>
             </div>
 
-            {selected > currentIdx ? (
-              <p className="text-sm text-slate-400 font-subheading">This month hasn&apos;t started yet.</p>
-            ) : selList.length === 0 ? (
-              <p className="text-sm text-slate-400 font-subheading">No orbits were set for this month.</p>
+            {selList.length === 0 ? (
+              <p className="text-sm text-slate-400 font-subheading">
+                {selected > currentIdx ? "This month hasn't started yet." : "No orbits were set for this month."}
+              </p>
             ) : (
               <div className="space-y-1.5">
                 {selList.map((o) => {
@@ -381,10 +396,30 @@ export function YearAtAGlance({ orbits, sprints, currentIdx, reviewIdx, onOpenRe
                     <div key={o.id} className="rounded-xl bg-slate-950/50 border border-white/5 px-3 py-2">
                       <div className="flex items-center gap-2">
                         <Icon className={`w-3.5 h-3.5 flex-shrink-0 ${tone}`} />
-                        <span className="flex-1 text-sm text-slate-200 truncate">{o.title}</span>
+                        <span className="flex-1 text-sm text-slate-200 truncate"><span data-no-translate>{o.title}</span></span>
                         <span className="text-[11px] font-badge text-slate-400">{toBn(pr.percent)}%</span>
+                        {!o.reviewStatus && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (confirmId === o.id) {
+                                onDeleteOrbit(o.id);
+                                setConfirmId(null);
+                              } else {
+                                setConfirmId(o.id);
+                              }
+                            }}
+                            onMouseLeave={() => setConfirmId((c) => (c === o.id ? null : c))}
+                            title="Delete"
+                            className={`p-1 rounded-lg transition ${
+                              confirmId === o.id ? "text-rose-100 bg-rose-500/25" : "text-slate-500 hover:text-rose-300 hover:bg-white/5"
+                            }`}
+                          >
+                            {confirmId === o.id ? <span className="text-[10px] px-0.5">Delete?</span> : <Trash2 className="w-3.5 h-3.5" />}
+                          </button>
+                        )}
                       </div>
-                      {o.lesson && <p className="mt-1 ml-5 text-[11px] text-rose-200/80 font-subheading">Lesson: {o.lesson}</p>}
+                      {o.lesson && <p className="mt-1 ml-5 text-[11px] text-rose-200/80 font-subheading">Lesson: <span data-no-translate>{o.lesson}</span></p>}
                     </div>
                   );
                 })}

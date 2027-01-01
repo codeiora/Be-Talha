@@ -60,7 +60,7 @@ export function ConstellationMilestoneModal({
                 </span>
               </div>
               <h3 className="text-xl sm:text-2xl font-bold text-slate-100 leading-snug">
-                {milestone.title}
+                <span data-no-translate>{milestone.title}</span>
               </h3>
             </div>
 
@@ -74,7 +74,7 @@ export function ConstellationMilestoneModal({
 
           {/* Description */}
           <p className="text-sm text-slate-300 leading-relaxed mb-6 bg-slate-950/50 p-4 rounded-2xl border border-white/5">
-            {milestone.description}
+            <span data-no-translate>{milestone.description}</span>
           </p>
 
           {/* Progress */}

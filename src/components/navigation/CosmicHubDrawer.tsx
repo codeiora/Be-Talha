@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -14,7 +14,10 @@ import {
   Lock,
   CheckCircle2,
   Target,
+  Download,
+  Upload,
 } from "lucide-react";
+import { downloadBackup, parseBackup, restoreBackup } from "@/lib/safeStorage";
 
 export type ModuleType =
   | "milestones"
@@ -323,6 +326,9 @@ export function CosmicHubDrawer({
                         <span>Lock Chamber</span>
                       </button>
                     )}
+
+                    {/* Backup: all app data as one JSON file, and back (A7) */}
+                    <BackupControls />
                   </div>
                 </div>
               </div>
@@ -337,5 +343,46 @@ export function CosmicHubDrawer({
         </>
       )}
     </AnimatePresence>
+  );
+}
+
+function BackupControls() {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const btn =
+    "w-full text-left p-2.5 rounded-2xl bg-slate-800/60 hover:bg-cyan-500/10 border border-white/10 hover:border-cyan-400/40 transition flex items-center gap-2.5 text-xs text-slate-300 hover:text-cyan-200 font-mono";
+
+  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    const backup = parseBackup(await file.text());
+    if (!backup) {
+      setMsg("This file isn't a Be Talha backup.");
+      return;
+    }
+    const when = new Date(backup.exportedAt).toLocaleString();
+    if (!window.confirm(`Replace everything saved in this browser with the backup from ${when}? This can't be undone.`)) return;
+    const count = restoreBackup(backup);
+    if (count < 0) {
+      setMsg("The backup couldn't be restored. Nothing was changed.");
+      return;
+    }
+    window.location.reload();
+  };
+
+  return (
+    <div className="space-y-2">
+      <button type="button" onClick={() => { downloadBackup(); setMsg("Backup file downloaded."); }} className={btn}>
+        <Download className="w-3.5 h-3.5 text-cyan-300" />
+        <span>Download Backup</span>
+      </button>
+      <button type="button" onClick={() => fileRef.current?.click()} className={btn}>
+        <Upload className="w-3.5 h-3.5 text-cyan-300" />
+        <span>Restore Backup</span>
+      </button>
+      <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={onFile} />
+      {msg && <p className="text-[11px] text-slate-400 font-subheading px-1">{msg}</p>}
+    </div>
   );
 }

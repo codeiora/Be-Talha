@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { usePrayerSettings, getDayTimes, formatClock, DayTimes } from "@/lib/prayerTimes";
+import { usePrayerSettings, getDayTimesForDate, formatClock, DayTimes } from "@/lib/prayerTimes";
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
 import {
@@ -26,6 +26,7 @@ import {
   FeedbackResult,
   MAIN_PRAYERS,
   PrayerKey,
+  PrayerDetail,
   PrayerMode,
   PrayerStatus,
 } from "@/types/salah";
@@ -33,41 +34,49 @@ import { evaluateRewardOrShame } from "@/lib/salahStorage";
 import { PostSalahDhikrModal } from "./PostSalahDhikrModal";
 
 interface DailyTrackerTabProps {
+  todayKey: string;
   todayRecord: DailySalahRecord;
   streak: number;
   onUpdatePrayer: (prayerKey: PrayerKey, status: PrayerStatus) => void;
+  onMarkAllPrayed: () => void;
+  onUpdateDetail: (prayerKey: PrayerKey, detail: Partial<PrayerDetail>) => void;
+  onSubmit: () => void;
   onToggleOptional?: (key: "tahajjud" | "ishraq") => void;
   onQuickMakeUpKaza?: () => void;
 }
 
 export function DailyTrackerTab({
+  todayKey,
   todayRecord,
   streak,
   onUpdatePrayer,
+  onMarkAllPrayed,
+  onUpdateDetail,
+  onSubmit,
   onToggleOptional,
   onQuickMakeUpKaza,
 }: DailyTrackerTabProps) {
   // Calculated prayer times for the chosen place
   const [prayerSettings] = usePrayerSettings();
   const [dayTimes, setDayTimes] = useState<DayTimes | null>(null);
+  // Times for the same calendar day as the record (the device's date), at the chosen place (C5)
   useEffect(() => {
-    setDayTimes(getDayTimes(prayerSettings));
-  }, [prayerSettings]);
+    const [y, m, d] = todayKey.split("-").map(Number);
+    setDayTimes(getDayTimesForDate(prayerSettings, y, m, d));
+  }, [prayerSettings, todayKey]);
 
   const [activeDhikrPrayer, setActiveDhikrPrayer] = useState<{
     key: PrayerKey;
     bengaliName: string;
   } | null>(null);
 
-  const [prayerModes, setPrayerModes] = useState<Record<PrayerKey, PrayerMode>>({
-    fajr: "jamah",
-    dhuhr: "jamah",
-    asr: "individual",
-    maghrib: "jamah",
-    isha: "jamah",
-  });
+  // Jama'ah / alone comes from the saved record; nothing is assumed until the user picks (C1)
+  const modeOf = (key: PrayerKey): PrayerMode | undefined => todayRecord.prayerDetails?.[key]?.mode;
+  const dhikrDoneOf = (key: PrayerKey) => !!todayRecord.prayerDetails?.[key]?.dhikrDone;
 
-  const [hasSubmitted, setHasSubmitted] = useState<boolean>(true);
+  // Submitted when confirmed and not changed since (C2)
+  const submittedAt = todayRecord.submittedAt;
+  const isSubmitted = !!submittedAt && todayRecord.updatedAt - submittedAt < 1500;
   const [justSubmittedAnim, setJustSubmittedAnim] = useState<boolean>(false);
 
   const prayers = todayRecord.prayers;
@@ -94,7 +103,6 @@ export function DailyTrackerTab({
 
   const handleSetPrayerStatus = (key: PrayerKey, status: PrayerStatus) => {
     onUpdatePrayer(key, status);
-    setHasSubmitted(true);
 
     if (status === "prayed") {
       const willBePrayed = prayedCount + (prayers[key] !== "prayed" ? 1 : 0);
@@ -104,11 +112,11 @@ export function DailyTrackerTab({
     }
   };
 
+  // Not set → Jama'ah → alone → not set
   const handleToggleMode = (key: PrayerKey) => {
-    setPrayerModes((prev) => ({
-      ...prev,
-      [key]: prev[key] === "jamah" ? "individual" : "jamah",
-    }));
+    const cur = modeOf(key);
+    const next: PrayerMode | undefined = cur === undefined || cur === "unmarked" ? "jamah" : cur === "jamah" ? "individual" : undefined;
+    onUpdateDetail(key, { mode: next });
   };
 
   const triggerCelebrationConfetti = () => {
@@ -125,7 +133,7 @@ export function DailyTrackerTab({
   };
 
   const handleSubmitTodayReport = () => {
-    setHasSubmitted(true);
+    onSubmit();
     setJustSubmittedAnim(true);
     setTimeout(() => setJustSubmittedAnim(false), 2000);
 
@@ -135,15 +143,12 @@ export function DailyTrackerTab({
   };
 
   const handleMarkAllPrayed = () => {
-    (["fajr", "dhuhr", "asr", "maghrib", "isha"] as PrayerKey[]).forEach((k) => {
-      onUpdatePrayer(k, "prayed");
-    });
-    setHasSubmitted(true);
+    onMarkAllPrayed();
     triggerCelebrationConfetti();
   };
 
-  const now = new Date();
-  const dateFormatted = now.toLocaleDateString("en-US", {
+  const [ty, tmo, td] = todayKey.split("-").map(Number);
+  const dateFormatted = new Date(ty, tmo - 1, td).toLocaleDateString("en-US", {
     weekday: "long",
     year: "numeric",
     month: "long",
@@ -162,7 +167,7 @@ export function DailyTrackerTab({
           <div>
             <div className="flex items-center gap-2 text-xs font-badge tracking-wider text-cyan-400 uppercase mb-1">
               <Calendar className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Today's Accountability • {dateFormatted}</span>
+              <span>Today&apos;s Accountability • {dateFormatted}</span>
             </div>
             <h3 className="text-xl sm:text-2xl font-heading text-slate-100 font-bold">
               Which prayers have you performed today?
@@ -250,7 +255,7 @@ export function DailyTrackerTab({
             const isPrayed = status === "prayed";
             const isMissed = status === "missed";
             const Icon = getPrayerIcon(prayer.key);
-            const mode = prayerModes[prayer.key];
+            const mode = modeOf(prayer.key);
 
             return (
               <motion.div
@@ -344,7 +349,7 @@ export function DailyTrackerTab({
                       className="text-slate-400 hover:text-cyan-300 flex items-center gap-1 font-badge"
                       title="Toggle Jam'ah or Solo"
                     >
-                      <span>{mode === "jamah" ? "🕌 Jam'ah" : "📿 Solo"}</span>
+                      <span>{mode === "jamah" ? "🕌 Jam'ah" : mode === "individual" ? "📿 Solo" : "Jam'ah or Solo?"}</span>
                     </button>
 
                     <button
@@ -357,8 +362,8 @@ export function DailyTrackerTab({
                       className="text-cyan-400 hover:text-cyan-300 flex items-center gap-1 font-badge"
                       title="Post-prayer Tasbih counter"
                     >
-                      <Sparkles className="w-3 h-3 text-amber-400" />
-                      <span>Tasbih</span>
+                      {dhikrDoneOf(prayer.key) ? <CheckCircle2 className="w-3 h-3 text-emerald-400" /> : <Sparkles className="w-3 h-3 text-amber-400" />}
+                      <span>{dhikrDoneOf(prayer.key) ? "Tasbih done" : "Tasbih"}</span>
                     </button>
                   </div>
                 </div>
@@ -378,10 +383,14 @@ export function DailyTrackerTab({
           </div>
           <div>
             <h4 className="text-sm sm:text-base font-heading font-semibold text-slate-100">
-              Confirm Today's Prayer Record
+              Confirm Today&apos;s Prayer Record
             </h4>
             <p className="text-xs text-slate-400 font-subheading">
-              Selections save in real-time. Click to finalize today's accountability score and feedback.
+              {isSubmitted
+                ? `Submitted at ${new Date(submittedAt as number).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}. Change anything and you can submit again.`
+                : submittedAt
+                ? "Changed since you submitted. Submit again to confirm today's record."
+                : "Selections save in real-time. Click to finalize today's accountability score and feedback."}
             </p>
           </div>
         </div>
@@ -390,8 +399,8 @@ export function DailyTrackerTab({
           onClick={handleSubmitTodayReport}
           className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 hover:from-emerald-400 hover:to-cyan-300 text-slate-950 font-badge font-bold text-xs uppercase tracking-wider transition-all shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2 transform active:scale-95"
         >
-          <Send className="w-4 h-4 text-slate-950" />
-          <span>Submit & View Results</span>
+          {isSubmitted ? <CheckCircle2 className="w-4 h-4 text-slate-950" /> : <Send className="w-4 h-4 text-slate-950" />}
+          <span>{isSubmitted ? "Submitted" : "Submit & View Results"}</span>
         </button>
       </div>
 
@@ -579,6 +588,7 @@ export function DailyTrackerTab({
           isOpen={true}
           onClose={() => setActiveDhikrPrayer(null)}
           prayerNameBn={activeDhikrPrayer.bengaliName}
+          onComplete={() => onUpdateDetail(activeDhikrPrayer.key, { dhikrDone: true })}
         />
       )}
     </div>

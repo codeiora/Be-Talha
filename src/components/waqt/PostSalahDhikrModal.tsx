@@ -18,6 +18,8 @@ interface PostSalahDhikrModalProps {
   isOpen: boolean;
   onClose: () => void;
   prayerNameBn: string;
+  /** Saves that the after-prayer dhikr was completed (C3) */
+  onComplete?: () => void;
 }
 
 type DhikrStep = "subhanallah" | "alhamdulillah" | "allahuakbar" | "completed";
@@ -26,6 +28,7 @@ export function PostSalahDhikrModal({
   isOpen,
   onClose,
   prayerNameBn,
+  onComplete,
 }: PostSalahDhikrModalProps) {
   const [step, setStep] = useState<DhikrStep>("subhanallah");
   const [count, setCount] = useState<number>(0);
@@ -244,7 +247,10 @@ export function PostSalahDhikrModal({
             </button>
 
             <button
-              onClick={onClose}
+              onClick={() => {
+                onComplete?.();
+                onClose();
+              }}
               className="px-4 py-2 rounded-xl bg-cyan-950/80 hover:bg-cyan-900/80 border border-cyan-500/40 text-cyan-200 text-xs transition font-semibold"
             >
               Mark as Completed

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Anchor,
@@ -33,6 +33,7 @@ import {
 import {
   MILESTONES_STORAGE_KEY_TODAY,
   MILESTONES_STORAGE_KEY_NOTES,
+  MILESTONES_STORAGE_KEY_NOTES_BY_DATE,
   MILESTONES_STORAGE_KEY_WEEKLY,
   MILESTONES_STORAGE_KEY_MONTHLY,
   MILESTONES_STORAGE_KEY_YEARLY,
@@ -50,7 +51,10 @@ import {
   getTodayDateKey,
   getCurrentWeekNumber,
 } from "@/lib/milestoneData";
-import { normalizeOrbit, withDerived, monthIndex } from "@/lib/monthlyOrbits";
+import { normalizeOrbit, withDerived, freezeOrbit, monthIndex } from "@/lib/monthlyOrbits";
+import { readJSON, writeJSON, isArray, isObject } from "@/lib/safeStorage";
+import { useTodayKey } from "@/hooks/useTodayKey";
+import { yearlyProgress } from "@/lib/yearlyConstellation";
 import { DailyHorizonDashboard } from "./tabs/DailyHorizonDashboard";
 import { TodaySparksTab } from "./tabs/TodaySparksTab";
 import { DailyNotesTab } from "./tabs/DailyNotesTab";
@@ -86,104 +90,165 @@ export function MilestonesContainer() {
 
   // States
   const [todayTasks, setTodayTasks] = useState<TodaySparkGoal[]>([]);
-  const [dailyNote, setDailyNote] = useState<DailyNoteEntry>(DEFAULT_DAILY_NOTE);
+  const [notesByDate, setNotesByDate] = useState<Record<string, DailyNoteEntry>>({});
   const [weeklyGoals, setWeeklyGoals] = useState<WeeklySprintGoal[]>([]);
   const [monthlyGoals, setMonthlyGoals] = useState<MonthlyOrbitGoal[]>([]);
   const [yearlyGoals, setYearlyGoals] = useState<YearlyHorizonGoal[]>([]);
   const [murakabaEntries, setMurakabaEntries] = useState<MurakabaEntry[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // 1. Load from localStorage
+  // Latest values, so handlers called several times in a row (or from old closures) never overwrite each other
+  const tasksRef = useRef<TodaySparkGoal[]>([]);
+  const notesRef = useRef<Record<string, DailyNoteEntry>>({});
+  const weeklyRef = useRef<WeeklySprintGoal[]>([]);
+  const monthlyRef = useRef<MonthlyOrbitGoal[]>([]);
+  const yearlyRef = useRef<YearlyHorizonGoal[]>([]);
+  const muraRef = useRef<MurakabaEntry[]>([]);
+
+  // The device's date, kept current while the app stays open (E3)
+  const todayKey = useTodayKey();
+  const [noteDate, setNoteDate] = useState<string>(todayKey);
+  const lastTodayRef = useRef(todayKey);
+
+  // ---- Persisting helpers (each updates ref, React state and storage together) ----
+  const commitTasks = (next: TodaySparkGoal[]) => {
+    tasksRef.current = next;
+    setTodayTasks(next);
+    writeJSON(MILESTONES_STORAGE_KEY_TODAY, next);
+  };
+  const commitNotes = (next: Record<string, DailyNoteEntry>) => {
+    notesRef.current = next;
+    setNotesByDate(next);
+    writeJSON(MILESTONES_STORAGE_KEY_NOTES_BY_DATE, next);
+  };
+  const commitWeekly = (next: WeeklySprintGoal[]) => {
+    weeklyRef.current = next;
+    setWeeklyGoals(next);
+    writeJSON(MILESTONES_STORAGE_KEY_WEEKLY, next);
+  };
+  const commitMonthly = (orbits: MonthlyOrbitGoal[], sprints: WeeklySprintGoal[] = weeklyRef.current) => {
+    const derived = orbits.map((o) => withDerived(o, sprints));
+    monthlyRef.current = derived;
+    setMonthlyGoals(derived);
+    writeJSON(MILESTONES_STORAGE_KEY_MONTHLY, derived);
+  };
+  const commitYearly = (next: YearlyHorizonGoal[]) => {
+    yearlyRef.current = next;
+    setYearlyGoals(next);
+    writeJSON(MILESTONES_STORAGE_KEY_YEARLY, next);
+  };
+  const commitMura = (next: MurakabaEntry[]) => {
+    muraRef.current = next;
+    setMurakabaEntries(next);
+    writeJSON(MILESTONES_STORAGE_KEY_MURAKABA, next);
+  };
+
+  // Completed sparks older than 7 days move into the archived totals (same XP rule as everywhere else)
+  const archiveOldTasks = (tasks: TodaySparkGoal[]): TodaySparkGoal[] => {
+    const { remainingTasks, archivedXP, archivedMinutes, archivedCount } = cleanupOlderTasks(tasks);
+    if (archivedCount === 0) return tasks;
+    const num = (k: string) => {
+      const r = readJSON<number>(k, 0, (v) => typeof v === "number" && Number.isFinite(v));
+      return r.value;
+    };
+    writeJSON(MILESTONES_STORAGE_KEY_ARCHIVED_XP, num(MILESTONES_STORAGE_KEY_ARCHIVED_XP) + archivedXP);
+    writeJSON(MILESTONES_STORAGE_KEY_ARCHIVED_MINUTES, num(MILESTONES_STORAGE_KEY_ARCHIVED_MINUTES) + archivedMinutes);
+    writeJSON(MILESTONES_STORAGE_KEY_ARCHIVED_COUNT, num(MILESTONES_STORAGE_KEY_ARCHIVED_COUNT) + archivedCount);
+    return remainingTasks;
+  };
+
+  // 1. Load from localStorage — each key on its own, so one broken key never hides the rest (A6)
   useEffect(() => {
-    try {
-      const storedToday = localStorage.getItem(MILESTONES_STORAGE_KEY_TODAY);
-      if (storedToday) {
-        const parsed: TodaySparkGoal[] = JSON.parse(storedToday);
-        // Seamlessly migrate any legacy Bengali task titles to clean English
-        const LEGACY_TITLE_MIGRATION: Record<string, string> = {
-          "সান্ধ্যকালীন আত্মপর্যালোচনা, মুহাসাবা ও তাজকিয়াহ": "Evening Murakaba — Self-examination & Tazkiyah Check",
-          "সান্ধ্যকালীন আত্মপর্যালোচনা, মুহাসাবা ও তাজকিয়াহ": "Evening Murakaba — Self-examination & Tazkiyah Check",
-          "সুবহে সাদিক — সালাতুল ফজর ও গভীর কুরআন তিলাওয়াত": "Subhe Sadik — Dawn Prayer & Sacred Quran Contemplation",
-          "সুবহে সাদিক — সালাতুল ফজর ও গভীর কুরআন তিলাওয়াত": "Subhe Sadik — Dawn Prayer & Sacred Quran Contemplation",
-          "কুরআন রিভিশন — ১০ পৃষ্ঠা আমুক্তা নিখুঁত দাওর": "Quran Revision — 10 Pages Amukhta Precision Flow",
-          "ডিপ ওয়ার্ক — মাস্টার সিস্টেমস আর্কিটেকচার ও কমান্ড হাব": "Deep Work — Master Systems Architecture & Command Center",
-          "ডিপ ওয়ার্ক — মাস্টার সিস্টেমস আর্কিটেকচার ও কমান্ড হাব": "Deep Work — Master Systems Architecture & Command Center",
-          "শরীরচর্চা ও শক্তি সাধনা — স্ট্রেংথ ও মোবিলিটি ড্রিল": "Physical Mastery — Strength Conditioning & Mobility",
-        };
-        const sanitized = parsed.map((t) => ({
-          ...t,
-          title: LEGACY_TITLE_MIGRATION[t.title] || t.title,
-        }));
-        const { remainingTasks, archivedXP, archivedMinutes, archivedCount } = cleanupOlderTasks(sanitized);
-        if (archivedCount > 0) {
-          const prevArchivedXP = Number(localStorage.getItem(MILESTONES_STORAGE_KEY_ARCHIVED_XP) || "0");
-          const prevArchivedMin = Number(localStorage.getItem(MILESTONES_STORAGE_KEY_ARCHIVED_MINUTES) || "0");
-          const prevArchivedCnt = Number(localStorage.getItem(MILESTONES_STORAGE_KEY_ARCHIVED_COUNT) || "0");
-          localStorage.setItem(MILESTONES_STORAGE_KEY_ARCHIVED_XP, String(prevArchivedXP + archivedXP));
-          localStorage.setItem(MILESTONES_STORAGE_KEY_ARCHIVED_MINUTES, String(prevArchivedMin + archivedMinutes));
-          localStorage.setItem(MILESTONES_STORAGE_KEY_ARCHIVED_COUNT, String(prevArchivedCnt + archivedCount));
-          localStorage.setItem(MILESTONES_STORAGE_KEY_TODAY, JSON.stringify(remainingTasks));
-          setTodayTasks(remainingTasks);
-        } else {
-          setTodayTasks(sanitized);
-          localStorage.setItem(MILESTONES_STORAGE_KEY_TODAY, JSON.stringify(sanitized));
-        }
-      } else {
-        setTodayTasks(DEFAULT_TODAY_SPARKS);
-        localStorage.setItem(MILESTONES_STORAGE_KEY_TODAY, JSON.stringify(DEFAULT_TODAY_SPARKS));
-      }
-
-      const storedNotes = localStorage.getItem(MILESTONES_STORAGE_KEY_NOTES);
-      if (storedNotes) {
-        setDailyNote(JSON.parse(storedNotes));
-      } else {
-        setDailyNote(DEFAULT_DAILY_NOTE);
-        localStorage.setItem(MILESTONES_STORAGE_KEY_NOTES, JSON.stringify(DEFAULT_DAILY_NOTE));
-      }
-
-      const storedWeekly = localStorage.getItem(MILESTONES_STORAGE_KEY_WEEKLY);
-      if (storedWeekly) {
-        setWeeklyGoals(JSON.parse(storedWeekly));
-      } else {
-        setWeeklyGoals(DEFAULT_WEEKLY_SPRINTS);
-        localStorage.setItem(MILESTONES_STORAGE_KEY_WEEKLY, JSON.stringify(DEFAULT_WEEKLY_SPRINTS));
-      }
-
-      const storedMonthly = localStorage.getItem(MILESTONES_STORAGE_KEY_MONTHLY);
-      // Monthly orbits: older read-only goals are migrated to the v2 shape (their % is kept)
-      const rawMonthly: MonthlyOrbitGoal[] = storedMonthly ? JSON.parse(storedMonthly) : DEFAULT_MONTHLY_ORBITS;
-      const sprintsForDerive: WeeklySprintGoal[] = storedWeekly ? JSON.parse(storedWeekly) : DEFAULT_WEEKLY_SPRINTS;
-      const migratedMonthly = rawMonthly.map((g) => withDerived(normalizeOrbit(g), sprintsForDerive));
-      setMonthlyGoals(migratedMonthly);
-      localStorage.setItem(MILESTONES_STORAGE_KEY_MONTHLY, JSON.stringify(migratedMonthly));
-
-      const storedYearly = localStorage.getItem(MILESTONES_STORAGE_KEY_YEARLY);
-      if (storedYearly) {
-        setYearlyGoals(JSON.parse(storedYearly));
-      } else {
-        setYearlyGoals(DEFAULT_YEARLY_HORIZONS);
-        localStorage.setItem(MILESTONES_STORAGE_KEY_YEARLY, JSON.stringify(DEFAULT_YEARLY_HORIZONS));
-      }
-
-      const storedMura = localStorage.getItem(MILESTONES_STORAGE_KEY_MURAKABA);
-      if (storedMura) {
-        setMurakabaEntries(JSON.parse(storedMura));
-      } else {
-        setMurakabaEntries(DEFAULT_MURAKABA_ENTRIES);
-        localStorage.setItem(MILESTONES_STORAGE_KEY_MURAKABA, JSON.stringify(DEFAULT_MURAKABA_ENTRIES));
-      }
-
-      const storedCollapsed = localStorage.getItem("milestones_left_panel_collapsed");
-      if (storedCollapsed !== null) {
-        setIsCollapsed(storedCollapsed === "true");
-      }
-    } catch (e) {
-      console.error("Error reading milestones storage:", e);
-      setTodayTasks(DEFAULT_TODAY_SPARKS);
-    } finally {
-      setIsLoaded(true);
+    // Today's sparks
+    const today = readJSON<TodaySparkGoal[]>(MILESTONES_STORAGE_KEY_TODAY, DEFAULT_TODAY_SPARKS, isArray);
+    let tasks = today.status === "corrupt" ? [] : today.value;
+    if (today.status === "ok") {
+      // Seamlessly migrate any legacy Bengali task titles to clean English
+      const LEGACY_TITLE_MIGRATION: Record<string, string> = {
+        "সান্ধ্যকালীন আত্মপর্যালোচনা, মুহাসাবা ও তাজকিয়াহ": "Evening Murakaba — Self-examination & Tazkiyah Check",
+        "সুবহে সাদিক — সালাতুল ফজর ও গভীর কুরআন তিলাওয়াত": "Subhe Sadik — Dawn Prayer & Sacred Quran Contemplation",
+        "কুরআন রিভিশন — ১০ পৃষ্ঠা আমুক্তা নিখুঁত দাওর": "Quran Revision — 10 Pages Amukhta Precision Flow",
+        "ডিপ ওয়ার্ক — মাস্টার সিস্টেমস আর্কিটেকচার ও কমান্ড হাব": "Deep Work — Master Systems Architecture & Command Center",
+        "শরীরচর্চা ও শক্তি সাধনা — স্ট্রেংথ ও মোবিলিটি ড্রিল": "Physical Mastery — Strength Conditioning & Mobility",
+      };
+      tasks = tasks.map((t) => ({ ...t, title: LEGACY_TITLE_MIGRATION[t.title] || t.title }));
+      tasks = archiveOldTasks(tasks);
     }
+    tasksRef.current = tasks;
+    setTodayTasks(tasks);
+    // Only write back when there is something real to keep: a missing key gets the first-run seed,
+    // a broken key is left for the user (a copy was set aside) until they make a change.
+    if (today.status !== "corrupt") writeJSON(MILESTONES_STORAGE_KEY_TODAY, tasks);
+
+    // Daily notes, one per date (A3). Older single-note data is moved into the by-date store.
+    const byDate = readJSON<Record<string, DailyNoteEntry>>(MILESTONES_STORAGE_KEY_NOTES_BY_DATE, {}, isObject);
+    let notes = byDate.value;
+    if (byDate.status === "missing") {
+      const legacy = readJSON<DailyNoteEntry | null>(MILESTONES_STORAGE_KEY_NOTES, null, isObject);
+      if (legacy.status === "ok" && legacy.value) {
+        notes = { [legacy.value.dateKey || getTodayDateKey()]: legacy.value };
+      } else if (legacy.status === "missing") {
+        notes = { [DEFAULT_DAILY_NOTE.dateKey]: DEFAULT_DAILY_NOTE };
+      }
+      writeJSON(MILESTONES_STORAGE_KEY_NOTES_BY_DATE, notes);
+    }
+    notesRef.current = notes;
+    setNotesByDate(notes);
+
+    // Weekly sprints
+    const weekly = readJSON<WeeklySprintGoal[]>(MILESTONES_STORAGE_KEY_WEEKLY, DEFAULT_WEEKLY_SPRINTS, isArray);
+    if (weekly.status === "corrupt") weekly.value = [];
+    weeklyRef.current = weekly.value;
+    setWeeklyGoals(weekly.value);
+    if (weekly.status === "missing") writeJSON(MILESTONES_STORAGE_KEY_WEEKLY, weekly.value);
+
+    // Monthly orbits: older goals are migrated to the v2 shape (their % is kept);
+    // months already reviewed get their result frozen once (E8)
+    const monthly = readJSON<MonthlyOrbitGoal[]>(MILESTONES_STORAGE_KEY_MONTHLY, DEFAULT_MONTHLY_ORBITS, isArray);
+    if (monthly.status === "corrupt") monthly.value = [];
+    const migrated = monthly.value.map((g) => {
+      const n = normalizeOrbit(g);
+      return n.reviewStatus && !n.frozen ? freezeOrbit(n, weekly.value) : withDerived(n, weekly.value);
+    });
+    monthlyRef.current = migrated;
+    setMonthlyGoals(migrated);
+    if (monthly.status !== "corrupt") writeJSON(MILESTONES_STORAGE_KEY_MONTHLY, migrated);
+
+    // Yearly pillars
+    const yearly = readJSON<YearlyHorizonGoal[]>(MILESTONES_STORAGE_KEY_YEARLY, DEFAULT_YEARLY_HORIZONS, isArray);
+    if (yearly.status === "corrupt") yearly.value = [];
+    yearlyRef.current = yearly.value;
+    setYearlyGoals(yearly.value);
+    if (yearly.status === "missing") writeJSON(MILESTONES_STORAGE_KEY_YEARLY, yearly.value);
+
+    // Murakaba reviews
+    const mura = readJSON<MurakabaEntry[]>(MILESTONES_STORAGE_KEY_MURAKABA, DEFAULT_MURAKABA_ENTRIES, isArray);
+    if (mura.status === "corrupt") mura.value = [];
+    muraRef.current = mura.value;
+    setMurakabaEntries(mura.value);
+    if (mura.status === "missing") writeJSON(MILESTONES_STORAGE_KEY_MURAKABA, mura.value);
+
+    try {
+      const storedCollapsed = localStorage.getItem("milestones_left_panel_collapsed");
+      if (storedCollapsed !== null) setIsCollapsed(storedCollapsed === "true");
+    } catch {
+      /* ignore */
+    }
+    setIsLoaded(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // When the date changes while the app is open: archive old sparks and move the notebook to the new day (E3)
+  useEffect(() => {
+    if (!isLoaded) return;
+    if (lastTodayRef.current === todayKey) return;
+    const prev = lastTodayRef.current;
+    lastTodayRef.current = todayKey;
+    const next = archiveOldTasks(tasksRef.current);
+    if (next !== tasksRef.current) commitTasks(next);
+    setNoteDate((d) => (d === prev ? todayKey : d));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [todayKey, isLoaded]);
 
   // Collapse toggle helper
   const toggleCollapse = () => {
@@ -198,141 +263,125 @@ export function MilestonesContainer() {
     });
   };
 
-  // Today sparks save helper
-  const saveTodayTasks = (newTasks: TodaySparkGoal[]) => {
-    setTodayTasks(newTasks);
-    try {
-      localStorage.setItem(MILESTONES_STORAGE_KEY_TODAY, JSON.stringify(newTasks));
-    } catch (e) {
-      console.error(e);
-    }
-  };
+  // ---- Today's sparks ----
+  const makeTask = (taskData: Omit<TodaySparkGoal, "id" | "createdAt" | "dateKey">): TodaySparkGoal => ({
+    ...taskData,
+    id: `spark-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
+    createdAt: Date.now(),
+    dateKey: getTodayDateKey(),
+  });
 
-  // Add spark
   const handleAddTask = (taskData: Omit<TodaySparkGoal, "id" | "createdAt" | "dateKey">) => {
-    const newTask: TodaySparkGoal = {
-      ...taskData,
-      id: `spark-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-      createdAt: Date.now(),
-      dateKey: getTodayDateKey(),
-    };
-    saveTodayTasks([newTask, ...todayTasks]);
+    commitTasks([makeTask(taskData), ...tasksRef.current]);
   };
 
-  // Toggle spark
+  // Several sparks at once (Load Routine), written in one save (A1)
+  const handleAddTasks = (list: Omit<TodaySparkGoal, "id" | "createdAt" | "dateKey">[]) => {
+    if (list.length === 0) return;
+    const created = list.map((d) => makeTask(d));
+    commitTasks([...created, ...tasksRef.current]);
+  };
+
   const handleToggleTask = (id: string) => {
-    const updated = todayTasks.map((t) => {
-      if (t.id === id) {
+    commitTasks(
+      tasksRef.current.map((t) => {
+        if (t.id !== id) return t;
         const nextCompleted = !t.completed;
-        return {
-          ...t,
-          completed: nextCompleted,
-          completedAt: nextCompleted ? Date.now() : undefined,
-        };
-      }
-      return t;
-    });
-    saveTodayTasks(updated);
+        return { ...t, completed: nextCompleted, completedAt: nextCompleted ? Date.now() : undefined };
+      })
+    );
   };
 
-  // Delete spark
   const handleDeleteTask = (id: string) => {
-    saveTodayTasks(todayTasks.filter((t) => t.id !== id));
+    commitTasks(tasksRef.current.filter((t) => t.id !== id));
   };
 
-  // Carry over unfinished sparks
+  // Carry over unfinished sparks: the original planned day is kept, so lateness still counts (E2)
   const handleCarryOverTasks = () => {
-    const todayKey = getTodayDateKey();
-    const updated = todayTasks.map((t) => {
-      if (!t.completed && t.dateKey < todayKey) {
-        return {
-          ...t,
-          dateKey: todayKey,
-          isCarriedOver: true,
-          daysCarriedOver: (t.daysCarriedOver || 0) + 1,
-        };
-      }
-      return t;
-    });
-    saveTodayTasks(updated);
+    const key = getTodayDateKey();
+    commitTasks(
+      tasksRef.current.map((t) =>
+        !t.completed && t.dateKey < key
+          ? {
+              ...t,
+              originalDateKey: t.originalDateKey || t.dateKey,
+              dateKey: key,
+              isCarriedOver: true,
+              daysCarriedOver: (t.daysCarriedOver || 0) + 1,
+            }
+          : t
+      )
+    );
   };
 
-  // Update spark (e.g. subtasks)
   const handleUpdateTask = (updatedTask: TodaySparkGoal) => {
-    const updated = todayTasks.map((t) => (t.id === updatedTask.id ? updatedTask : t));
-    saveTodayTasks(updated);
+    commitTasks(tasksRef.current.map((t) => (t.id === updatedTask.id ? updatedTask : t)));
   };
 
-  // Reorder sparks (drag & drop)
   const handleReorderTasks = (newTasks: TodaySparkGoal[]) => {
-    saveTodayTasks(newTasks);
+    commitTasks(newTasks);
   };
 
-  // Save Daily Note
+  // ---- Daily notes (one per date) ----
+  const blankNote = (dateKey: string): DailyNoteEntry => ({
+    id: `note-${dateKey}`,
+    dateKey,
+    coreFocus: "",
+    ayahReminder: "",
+    shukr: "",
+    shukrParticles: [],
+    updatedAt: 0,
+  });
+  const dailyNote: DailyNoteEntry = notesByDate[noteDate] ?? blankNote(noteDate);
+  const todayNote: DailyNoteEntry = notesByDate[todayKey] ?? blankNote(todayKey);
+  const noteDates = Object.keys(notesByDate).sort();
+
+  // Saves under the note's own date, never over another day's entry
   const handleSaveNote = (updatedNote: DailyNoteEntry) => {
-    setDailyNote(updatedNote);
-    try {
-      localStorage.setItem(MILESTONES_STORAGE_KEY_NOTES, JSON.stringify(updatedNote));
-    } catch (e) {
-      console.error(e);
-    }
+    const key = updatedNote.dateKey || noteDate;
+    commitNotes({ ...notesRef.current, [key]: { ...updatedNote, dateKey: key, id: updatedNote.id || `note-${key}` } });
   };
 
-  // Add Murakaba review
+  // ---- Murakaba ----
   const handleAddReview = (review: Omit<MurakabaEntry, "id" | "reviewedAt">) => {
-    const newEntry: MurakabaEntry = {
-      ...review,
-      id: `mura-${Date.now()}`,
-      reviewedAt: Date.now(),
-    };
-    const updated = [newEntry, ...murakabaEntries];
-    setMurakabaEntries(updated);
-    try {
-      localStorage.setItem(MILESTONES_STORAGE_KEY_MURAKABA, JSON.stringify(updated));
-    } catch (e) {
-      console.error(e);
-    }
+    const newEntry: MurakabaEntry = { ...review, id: `mura-${Date.now()}`, reviewedAt: Date.now() };
+    commitMura([newEntry, ...muraRef.current]);
   };
 
   // ---- Monthly Orbits & Gravity Link ----
-  const persistMonthly = (orbits: MonthlyOrbitGoal[], sprints: WeeklySprintGoal[]) => {
-    const derived = orbits.map((o) => withDerived(o, sprints));
-    setMonthlyGoals(derived);
-    try {
-      localStorage.setItem(MILESTONES_STORAGE_KEY_MONTHLY, JSON.stringify(derived));
-    } catch (e) {
-      console.error(e);
+  // `relink` moves sprint links from an orbit to its carried copy, so the link and its progress survive (E5)
+  const handleSaveOrbits = (orbits: MonthlyOrbitGoal[], relink?: Record<string, string>) => {
+    let sprints = weeklyRef.current;
+    if (relink && Object.keys(relink).length > 0) {
+      sprints = sprints.map((w) =>
+        w.linkedMonthlyGoalId && relink[w.linkedMonthlyGoalId] ? { ...w, linkedMonthlyGoalId: relink[w.linkedMonthlyGoalId] } : w
+      );
+      commitWeekly(sprints);
     }
+    commitMonthly(orbits, sprints);
   };
-
-  const persistWeekly = (sprints: WeeklySprintGoal[]) => {
-    setWeeklyGoals(sprints);
-    try {
-      localStorage.setItem(MILESTONES_STORAGE_KEY_WEEKLY, JSON.stringify(sprints));
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const handleSaveOrbits = (orbits: MonthlyOrbitGoal[]) => persistMonthly(orbits, weeklyGoals);
 
   // Ticking a weekly sprint advances any monthly orbit it is linked to and sends it a pulse
   const handleToggleSprint = (id: string) => {
-    const sprint = weeklyGoals.find((w) => w.id === id);
+    const sprint = weeklyRef.current.find((w) => w.id === id);
     if (!sprint) return;
-    const nextSprints = weeklyGoals.map((w) => (w.id === id ? { ...w, completed: !w.completed } : w));
-    persistWeekly(nextSprints);
+    const nextSprints = weeklyRef.current.map((w) => (w.id === id ? { ...w, completed: !w.completed } : w));
+    commitWeekly(nextSprints);
     const now = Date.now();
-    const nextOrbits = monthlyGoals.map((o) =>
-      o.id === sprint.linkedMonthlyGoalId ? { ...o, updatedAt: now, lastPulseAt: !sprint.completed ? now : o.lastPulseAt } : o
+    commitMonthly(
+      monthlyRef.current.map((o) =>
+        o.id === sprint.linkedMonthlyGoalId && !o.reviewStatus
+          ? { ...o, updatedAt: now, lastPulseAt: !sprint.completed ? now : o.lastPulseAt }
+          : o
+      ),
+      nextSprints
     );
-    persistMonthly(nextOrbits, nextSprints);
   };
 
   const handleLinkSprint = (id: string, orbitId: string | undefined) => {
-    const nextSprints = weeklyGoals.map((w) => (w.id === id ? { ...w, linkedMonthlyGoalId: orbitId } : w));
-    persistWeekly(nextSprints);
-    persistMonthly(monthlyGoals, nextSprints);
+    const nextSprints = weeklyRef.current.map((w) => (w.id === id ? { ...w, linkedMonthlyGoalId: orbitId } : w));
+    commitWeekly(nextSprints);
+    commitMonthly(monthlyRef.current, nextSprints);
   };
 
   // Add a new weekly sprint goal (Weekly Sprints page)
@@ -349,54 +398,27 @@ export function MilestonesContainer() {
       linkedMonthlyGoalId: data.linkedMonthlyGoalId,
       createdAt: now,
     };
-    const nextSprints = [...weeklyGoals, sprint];
-    persistWeekly(nextSprints);
-    persistMonthly(monthlyGoals, nextSprints);
+    const nextSprints = [...weeklyRef.current, sprint];
+    commitWeekly(nextSprints);
+    commitMonthly(monthlyRef.current, nextSprints);
   };
 
   // Delete a weekly sprint: linked sparks just lose the link, orbit progress is recomputed
   const handleDeleteSprint = (id: string) => {
-    const nextSprints = weeklyGoals.filter((w) => w.id !== id);
-    persistWeekly(nextSprints);
-    persistMonthly(monthlyGoals, nextSprints);
-    if (todayTasks.some((t) => t.linkedWeeklyGoalId === id)) {
-      saveTodayTasks(todayTasks.map((t) => (t.linkedWeeklyGoalId === id ? { ...t, linkedWeeklyGoalId: undefined } : t)));
+    const nextSprints = weeklyRef.current.filter((w) => w.id !== id);
+    commitWeekly(nextSprints);
+    commitMonthly(monthlyRef.current, nextSprints);
+    if (tasksRef.current.some((t) => t.linkedWeeklyGoalId === id)) {
+      commitTasks(tasksRef.current.map((t) => (t.linkedWeeklyGoalId === id ? { ...t, linkedWeeklyGoalId: undefined } : t)));
     }
   };
 
   // ---- Yearly Pillars (stars of the Constellation) ----
-  const persistYearly = (goals: YearlyHorizonGoal[]) => {
-    setYearlyGoals(goals);
-    try {
-      localStorage.setItem(MILESTONES_STORAGE_KEY_YEARLY, JSON.stringify(goals));
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const handleAddYearly = (data: YearlyGoalInput) => {
-    const now = Date.now();
-    const goal: YearlyHorizonGoal = {
-      id: `yearly-${now}-${Math.random().toString(36).slice(2, 7)}`,
-      title: data.title,
-      vision: data.vision,
-      category: data.category,
-      pillar: data.pillar,
-      year: new Date().getFullYear(),
-      completed: data.completed,
-      progress: data.completed ? 100 : data.progress,
-      targetQuarter: "All Year",
-      createdAt: now,
-    };
-    persistYearly([...yearlyGoals, goal]);
-    applyOrbitLinks(goal.id, data.linkedOrbitIds);
-  };
-
   // Point the picked monthly orbits at this yearly pillar (and unlink the ones no longer picked)
   const applyOrbitLinks = (yearlyId: string, orbitIds?: string[]) => {
     if (!orbitIds) return;
     let changed = false;
-    const next = monthlyGoals.map((o) => {
+    const next = monthlyRef.current.map((o) => {
       const want = orbitIds.includes(o.id);
       if (want && o.linkedYearlyGoalId !== yearlyId) {
         changed = true;
@@ -408,35 +430,60 @@ export function MilestonesContainer() {
       }
       return o;
     });
-    if (changed) persistMonthly(next, weeklyGoals);
+    if (changed) commitMonthly(next);
+  };
+
+  // The % saved is the % shown: with linked orbits it comes from them, otherwise from the slider (E9)
+  const savedYearlyProgress = (goalId: string, data: YearlyGoalInput) => {
+    if (data.completed) return 100;
+    const ids = data.linkedOrbitIds ?? [];
+    const linked = monthlyRef.current.filter((o) => ids.includes(o.id));
+    const pseudo = { id: goalId, progress: data.progress, completed: false } as YearlyHorizonGoal;
+    if (linked.length === 0) return data.progress;
+    return yearlyProgress(pseudo, linked.map((o) => ({ ...o, linkedYearlyGoalId: goalId }))).progress;
+  };
+
+  const handleAddYearly = (data: YearlyGoalInput, year?: number) => {
+    const now = Date.now();
+    const id = `yearly-${now}-${Math.random().toString(36).slice(2, 7)}`;
+    const goal: YearlyHorizonGoal = {
+      id,
+      title: data.title,
+      vision: data.vision,
+      category: data.category,
+      pillar: data.pillar,
+      year: year ?? new Date().getFullYear(),
+      completed: data.completed,
+      progress: savedYearlyProgress(id, data),
+      targetQuarter: "All Year",
+      createdAt: now,
+    };
+    commitYearly([...yearlyRef.current, goal]);
+    applyOrbitLinks(goal.id, data.linkedOrbitIds);
   };
 
   const handleUpdateYearly = (id: string, data: YearlyGoalInput) => {
     const { linkedOrbitIds, ...fields } = data;
-    persistYearly(
-      yearlyGoals.map((g) =>
-        g.id === id
-          ? { ...g, ...fields, progress: fields.completed ? 100 : fields.progress }
-          : g
-      )
-    );
+    const progress = savedYearlyProgress(id, data);
+    commitYearly(yearlyRef.current.map((g) => (g.id === id ? { ...g, ...fields, progress } : g)));
     applyOrbitLinks(id, linkedOrbitIds);
   };
 
   // Deleting a yearly pillar unlinks any monthly orbits that pointed to it
   const handleDeleteYearly = (id: string) => {
-    persistYearly(yearlyGoals.filter((g) => g.id !== id));
-    if (monthlyGoals.some((o) => o.linkedYearlyGoalId === id)) {
-      persistMonthly(
-        monthlyGoals.map((o) => (o.linkedYearlyGoalId === id ? { ...o, linkedYearlyGoalId: undefined } : o)),
-        weeklyGoals
-      );
+    commitYearly(yearlyRef.current.filter((g) => g.id !== id));
+    if (monthlyRef.current.some((o) => o.linkedYearlyGoalId === id)) {
+      commitMonthly(monthlyRef.current.map((o) => (o.linkedYearlyGoalId === id ? { ...o, linkedYearlyGoalId: undefined } : o)));
     }
   };
 
-  const nowForOrbits = new Date();
-  const currentMonthOrbits = monthlyGoals.filter(
-    (o) => monthIndex(o.month, o.year) === monthIndex(nowForOrbits.getMonth(), nowForOrbits.getFullYear()) && !o.reviewStatus
+  const [ty, tm] = todayKey.split("-").map(Number);
+  const curMonthIdx = monthIndex(tm - 1, ty);
+  const currentMonthOrbits = monthlyGoals.filter((o) => monthIndex(o.month, o.year) === curMonthIdx && !o.reviewStatus);
+  // Sprints can link to this month's open orbits; an orbit a sprint is already linked to stays listed
+  // after the month turns, so the link is never hidden (E11)
+  const linkableOrbitsForSprints = monthlyGoals.filter(
+    (o) => (monthIndex(o.month, o.year) === curMonthIdx && !o.reviewStatus) || weeklyGoals.some((w) => w.linkedMonthlyGoalId === o.id)
   );
 
   const pendingTodayCount = todayTasks.filter((t) => !t.completed).length;
@@ -788,10 +835,8 @@ export function MilestonesContainer() {
                   tasks={todayTasks}
                   weeklyGoals={weeklyGoals}
                   onAddTask={handleAddTask}
-                  onToggleTask={handleToggleTask}
-                  onDeleteTask={handleDeleteTask}
                   onCarryOverTasks={handleCarryOverTasks}
-                  dailyNote={dailyNote}
+                  dailyNote={todayNote}
                   onSaveNote={handleSaveNote}
                   onNavigateToWeekly={() => setActiveSection("weekly")}
                   onNavigateToDaily={() => setActiveSection("daily")}
@@ -803,6 +848,7 @@ export function MilestonesContainer() {
                   tasks={todayTasks}
                   weeklyGoals={weeklyGoals}
                   onAddTask={handleAddTask}
+                  onAddTasks={handleAddTasks}
                   onToggleTask={handleToggleTask}
                   onDeleteTask={handleDeleteTask}
                   onCarryOverTasks={handleCarryOverTasks}
@@ -813,15 +859,19 @@ export function MilestonesContainer() {
 
               {activeSection === "daily_notes" && (
                 <DailyNotesTab
+                  key={noteDate}
                   note={dailyNote}
                   onSaveNote={handleSaveNote}
+                  todayKey={todayKey}
+                  noteDates={noteDates}
+                  onChangeDate={setNoteDate}
                 />
               )}
 
               {(activeSection === "weekly" || activeSection === "weekly_sprints") && (
                 <WeeklySprintsTab
                   weeklyGoals={weeklyGoals}
-                  monthlyOrbits={currentMonthOrbits}
+                  monthlyOrbits={linkableOrbitsForSprints}
                   onToggleSprint={handleToggleSprint}
                   onLinkSprint={handleLinkSprint}
                   onAddSprint={handleAddSprint}
@@ -832,6 +882,7 @@ export function MilestonesContainer() {
 
               {(activeSection === "monthly" || activeSection === "monthly_orbits") && (
                 <MonthlyOrbitsTab
+                  todayKey={todayKey}
                   monthlyGoals={monthlyGoals}
                   weeklyGoals={weeklyGoals}
                   onSaveOrbits={handleSaveOrbits}

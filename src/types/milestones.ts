@@ -105,6 +105,7 @@ export interface TodaySparkGoal {
   linkedWeeklyGoalId?: string;
   notes?: string;
   isCarriedOver?: boolean;
+  originalDateKey?: string; // first planned day; kept when carried over so lateness is still counted
   daysCarriedOver?: number; // count of rollover days for decay (3+ days triggers blackhole decay)
   subtasks?: SubTask[];
   estimatedMinutes?: number; // Estimated planned duration in minutes (e.g. 25, 45, 60)
@@ -203,6 +204,8 @@ export interface MonthlyOrbitGoal {
   reviewedAt?: number;
   lesson?: string; // note written when released to the Crucible
   carriedFromId?: string; // the orbit this one was carried over from
+  // Result kept from the month-end review, so a reviewed month no longer changes
+  frozen?: { done: number; total: number; percent: number; linkedDone?: number; linkedTotal?: number };
 }
 
 export interface YearlyHorizonGoal {

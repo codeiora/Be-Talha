@@ -3,14 +3,9 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Flame,
   CheckCircle2,
-  Circle,
   Plus,
-  Trash2,
-  Clock,
   Sparkles,
-  ArrowRight,
   RotateCcw,
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -18,32 +13,24 @@ import {
   TrendingUp,
   Layers,
   Star,
-  ShieldCheck,
-  Award,
   BookOpen,
-  Filter,
   Heart,
   Save,
-  Compass,
 } from "lucide-react";
-import confetti from "canvas-confetti";
 import {
   TodaySparkGoal,
   WeeklySprintGoal,
   DailyNoteEntry,
   GoalCategory,
   PriorityLevel,
-  CATEGORY_MAP,
 } from "@/types/milestones";
-import { playMilestoneChime, getTodayDateKey } from "@/lib/milestoneData";
+import { getTodayDateKey, todaySparkStats } from "@/lib/milestoneData";
 
 interface DailyHorizonDashboardProps {
   tasks: TodaySparkGoal[];
   weeklyGoals: WeeklySprintGoal[];
   dailyNote: DailyNoteEntry;
   onAddTask: (task: Omit<TodaySparkGoal, "id" | "createdAt" | "dateKey">) => void;
-  onToggleTask: (id: string) => void;
-  onDeleteTask: (id: string) => void;
   onCarryOverTasks: () => void;
   onSaveNote: (updated: DailyNoteEntry) => void;
   onNavigateToWeekly?: () => void;
@@ -55,8 +42,6 @@ export function DailyHorizonDashboard({
   weeklyGoals,
   dailyNote,
   onAddTask,
-  onToggleTask,
-  onDeleteTask,
   onCarryOverTasks,
   onSaveNote,
   onNavigateToWeekly,
@@ -69,7 +54,6 @@ export function DailyHorizonDashboard({
   const [newPoints, setNewPoints] = useState<number>(15);
   const [linkedWeeklyId, setLinkedWeeklyId] = useState<string>("");
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
-  const [taskFilter, setTaskFilter] = useState<"all" | "pending" | "completed">("all");
 
   // Chart view toggle state: 'flow' = today's energy curve, 'velocity' = 7-day spark trend
   const [chartMode, setChartMode] = useState<"flow" | "velocity" | "monthly" | "yearly">("flow");
@@ -91,15 +75,13 @@ export function DailyHorizonDashboard({
     (t) => !t.completed && t.dateKey && t.dateKey < todayKey
   );
 
-  // Statistics calculations
-  const totalTasks = tasks.length;
-  const completedTasks = tasks.filter((t) => t.completed).length;
-  const pendingTasks = totalTasks - completedTasks;
-  const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
-  const totalPointsEarned = tasks
-    .filter((t) => t.completed)
-    .reduce((sum, t) => sum + (t.points || 0), 0);
-  const totalPossiblePoints = tasks.reduce((sum, t) => sum + (t.points || 0), 0);
+  // Today's numbers only, with the same XP rule as Today's Sparks (E1)
+  const stats = todaySparkStats(tasks, todayKey);
+  const totalTasks = stats.total;
+  const completedTasks = stats.done;
+  const completionRate = stats.percent;
+  const totalPointsEarned = stats.earned;
+  const totalPossiblePoints = stats.possible;
 
   // Greeting based on current local hour
   const currentHour = new Date().getHours();
@@ -131,20 +113,6 @@ export function DailyHorizonDashboard({
     setIsQuickAddOpen(false);
   };
 
-  // Toggle completion with chime and confetti
-  const handleToggle = (id: string, currentlyCompleted: boolean) => {
-    onToggleTask(id);
-    if (!currentlyCompleted) {
-      playMilestoneChime(true);
-      confetti({
-        particleCount: 28,
-        spread: 55,
-        origin: { y: 0.75 },
-        colors: ["#38bdf8", "#818cf8", "#f59e0b", "#34d399"],
-      });
-    }
-  };
-
   // Save Note helper
   const handleSaveDailyNote = () => {
     onSaveNote({
@@ -162,13 +130,6 @@ export function DailyHorizonDashboard({
       setIsNoteModalOpen(false);
     }, 1200);
   };
-
-  // Filter tasks list
-  const filteredTasks = tasks.filter((t) => {
-    if (taskFilter === "pending") return !t.completed;
-    if (taskFilter === "completed") return t.completed;
-    return true;
-  });
 
   // Calendar generation helpers
   const monthNames = [

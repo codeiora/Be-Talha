@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { MapPin, LocateFixed, Search, Settings2, X, Check, Loader2 } from "lucide-react";
+import { MapPin, LocateFixed, Search, Settings2, X, Check, Loader2, Trash2 } from "lucide-react";
 import {
   CITIES,
   METHODS,
@@ -12,7 +12,22 @@ import {
   nearestCity,
   usePrayerSettings,
   methodLabel,
+  clearDeviceLocation,
+  PrayerSettings,
 } from "@/lib/prayerTimes";
+
+// A device location is refreshed by itself after this long (if the browser already allows it), so travel is noticed
+const REFRESH_AFTER_MS = 6 * 60 * 60 * 1000;
+
+function agoText(ts?: number): string {
+  if (!ts) return "";
+  const min = Math.max(0, Math.round((Date.now() - ts) / 60000));
+  if (min < 1) return "just now";
+  if (min < 60) return `${min} min ago`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `${h} h ago`;
+  return `${Math.round(h / 24)} days ago`;
+}
 import { useLanguage } from "@/i18n/LanguageProvider";
 
 /** Shows where prayer times are calculated for, and lets the user change the place and method. */
@@ -38,6 +53,27 @@ export function PrayerLocationBar() {
     );
   }, [query]);
 
+  // Keep the latest settings for the location callback
+  const settingsRef = useRef<PrayerSettings>(settings);
+  settingsRef.current = settings;
+
+  const applyPosition = (latitude: number, longitude: number) => {
+    const { city, km } = nearestCity(latitude, longitude);
+    const near = km < 60;
+    // Only about 1 km precision is kept: enough for prayer times, without storing an exact position (C6)
+    const round = (n: number) => Math.round(n * 100) / 100;
+    setSettings({
+      ...settingsRef.current,
+      placeId: "device",
+      name: near ? `My location (near ${city.name})` : "My location",
+      nameBn: near ? `আমার লোকেশন (${city.bn}-এর কাছে)` : "আমার লোকেশন",
+      lat: round(latitude),
+      lng: round(longitude),
+      tz: Intl.DateTimeFormat().resolvedOptions().timeZone || settingsRef.current.tz,
+      locatedAt: Date.now(),
+    });
+  };
+
   const handleUseMyLocation = () => {
     setLocError(null);
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -47,18 +83,7 @@ export function PrayerLocationBar() {
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        const { latitude, longitude } = pos.coords;
-        const { city, km } = nearestCity(latitude, longitude);
-        const near = km < 60;
-        setSettings({
-          ...settings,
-          placeId: "device",
-          name: near ? `My location (near ${city.name})` : "My location",
-          nameBn: near ? `আমার লোকেশন (${city.bn}-এর কাছে)` : "আমার লোকেশন",
-          lat: latitude,
-          lng: longitude,
-          tz: Intl.DateTimeFormat().resolvedOptions().timeZone || settings.tz,
-        });
+        applyPosition(pos.coords.latitude, pos.coords.longitude);
         setLocating(false);
         setOpen(false);
       },
@@ -70,6 +95,36 @@ export function PrayerLocationBar() {
     );
   };
 
+  const handleForgetLocation = () => {
+    setSettings(clearDeviceLocation(settings));
+    setOpen(false);
+  };
+
+  // If the user chose "my location" and the browser already allows it, refresh it quietly when it's old (C6)
+  useEffect(() => {
+    if (settings.placeId !== "device") return;
+    if (settings.locatedAt && Date.now() - settings.locatedAt < REFRESH_AFTER_MS) return;
+    if (typeof navigator === "undefined" || !navigator.geolocation || !navigator.permissions) return;
+    let cancelled = false;
+    navigator.permissions
+      .query({ name: "geolocation" as PermissionName })
+      .then((p) => {
+        if (cancelled || p.state !== "granted") return;
+        navigator.geolocation.getCurrentPosition(
+          (pos) => !cancelled && applyPosition(pos.coords.latitude, pos.coords.longitude),
+          () => {},
+          { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 }
+        );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings.placeId, settings.locatedAt]);
+
+  const isDevice = settings.placeId === "device";
+
   return (
     <div className="relative">
       <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-900/70 border border-emerald-500/25 backdrop-blur-md text-xs">
@@ -78,6 +133,9 @@ export function PrayerLocationBar() {
         <strong className="text-slate-100 font-semibold" data-no-translate>
           {placeName}
         </strong>
+        {isDevice && settings.locatedAt && (
+          <span className="text-slate-500">· {`Location updated ${agoText(settings.locatedAt)}`}</span>
+        )}
         <span className="hidden sm:inline text-slate-500">•</span>
         <span className="hidden sm:inline text-slate-400">{methodLabel(settings.method)}</span>
         <span className="hidden sm:inline text-slate-500">•</span>
@@ -119,8 +177,18 @@ export function PrayerLocationBar() {
               className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-100 text-sm transition disabled:opacity-60"
             >
               {locating ? <Loader2 className="w-4 h-4 animate-spin" /> : <LocateFixed className="w-4 h-4" />}
-              <span>{locating ? "Finding your location..." : "Use My Location"}</span>
+              <span>{locating ? "Finding your location..." : isDevice ? "Update My Location" : "Use My Location"}</span>
             </button>
+            {isDevice && (
+              <button
+                type="button"
+                onClick={handleForgetLocation}
+                className="mt-2 w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-slate-900/80 hover:bg-rose-500/10 border border-white/10 hover:border-rose-400/40 text-slate-300 hover:text-rose-200 text-xs transition"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Forget My Location</span>
+              </button>
+            )}
             {locError && <p className="mt-2 text-[11px] text-rose-300">{locError}</p>}
 
             <div className="mt-3 flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900/80 border border-white/10">
@@ -192,7 +260,7 @@ export function PrayerLocationBar() {
               </label>
             </div>
             <p className="mt-3 text-[11px] text-slate-500">
-              Times are calculated on this device, so they work without internet. Your choice is saved in this browser.
+              Times are calculated on this device, so they work without internet. Your choice is saved in this browser. A device location is kept only to about 1 km.
             </p>
           </motion.div>
         )}

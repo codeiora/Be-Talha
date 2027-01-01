@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   RotateCcw,
   Sparkles,
@@ -11,14 +11,56 @@ import {
   Flame,
 } from "lucide-react";
 import confetti from "canvas-confetti";
+import { QURAN_SURAHS, getSurahMeta } from "@/lib/quranData";
+import { loadTakrar, saveTakrar, TakrarStore } from "@/lib/hifzStorage";
 
 export function TakrarStudio() {
-  const [takrarCount, setTakrarCount] = useState<number>(0);
-  const [takrarTarget, setTakrarTarget] = useState<number>(20);
+  // Counts are saved per surah and ayah, so they survive a reload and belong to a verse (D6)
+  const [store, setStore] = useState<TakrarStore>({ entries: {} });
+  const [surah, setSurah] = useState<number>(67);
+  const [ayah, setAyah] = useState<number>(1);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    const s = loadTakrar();
+    setStore(s);
+    if (s.last) {
+      setSurah(s.last.surah);
+      setAyah(s.last.ayah);
+    }
+    setLoaded(true);
+  }, []);
+
+  const key = `${surah}:${ayah}`;
+  const entry = store.entries[key];
+  const takrarCount = entry?.count ?? 0;
+  const takrarTarget = entry?.target ?? 20;
+  const totalAyahs = getSurahMeta(surah)?.totalAyahs ?? 1;
+
+  const commit = (count: number, target: number) => {
+    const next: TakrarStore = {
+      last: { surah, ayah },
+      entries: { ...store.entries, [key]: { count, target, updatedAt: Date.now() } },
+    };
+    setStore(next);
+    saveTakrar(next);
+  };
+
+  const setTakrarTarget = (target: number) => commit(takrarCount, target);
+
+  const selectVerse = (s: number, a: number) => {
+    setSurah(s);
+    setAyah(a);
+    if (loaded) {
+      const next = { ...store, last: { surah: s, ayah: a } };
+      setStore(next);
+      saveTakrar(next);
+    }
+  };
 
   const handleIncrement = () => {
     const next = takrarCount + 1;
-    setTakrarCount(next);
+    commit(next, takrarTarget);
 
     if (next === takrarTarget) {
       try {
@@ -35,7 +77,7 @@ export function TakrarStudio() {
   };
 
   const handleReset = () => {
-    setTakrarCount(0);
+    commit(0, takrarTarget);
   };
 
   const progressPercent = Math.min(100, Math.round((takrarCount / takrarTarget) * 100));
@@ -94,6 +136,34 @@ export function TakrarStudio() {
             <h3 className="text-2xl font-heading font-bold text-white">
               Repetition Counter
             </h3>
+          </div>
+
+          {/* Which verse the count is for */}
+          <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+            <select
+              aria-label="Surah"
+              value={surah}
+              onChange={(e) => selectVerse(Number(e.target.value), 1)}
+              className="px-3 py-1.5 rounded-xl bg-slate-900 border border-white/10 text-slate-200"
+            >
+              {QURAN_SURAHS.map((m) => (
+                <option key={m.number} value={m.number}>
+                  {m.number}. {m.nameEnglish}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Ayah"
+              value={ayah}
+              onChange={(e) => selectVerse(surah, Number(e.target.value))}
+              className="px-3 py-1.5 rounded-xl bg-slate-900 border border-white/10 text-slate-200"
+            >
+              {Array.from({ length: totalAyahs }, (_, i) => i + 1).map((n) => (
+                <option key={n} value={n}>
+                  Ayah {n}
+                </option>
+              ))}
+            </select>
           </div>
 
           {/* Big Circular Tap Button */}

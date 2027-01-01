@@ -35,11 +35,3 @@ export interface ConstellationConnection {
   toId: string;
 }
 
-export interface DailySparkTask {
-  id: string;
-  title: string;
-  points: number;
-  completed: boolean;
-  createdAt: number;
-  linkedMilestoneId?: string;
-}

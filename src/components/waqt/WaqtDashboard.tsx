@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { useTodayKey } from "@/hooks/useTodayKey";
 import { motion, AnimatePresence } from "framer-motion";
 import { PrayerLocationBar } from "./PrayerLocationBar";
 import {
@@ -19,6 +20,7 @@ import {
 import {
   DailySalahRecord,
   MAIN_PRAYERS,
+  PrayerDetail,
   PrayerKey,
   PrayerStatus,
 } from "@/types/salah";
@@ -27,6 +29,7 @@ import {
   calculateWeeklyStats,
   formatDateKey,
   getOrCreateRecordForDate,
+  parseDateKey,
   loadSalahRecords,
   saveAllSalahRecords,
 } from "@/lib/salahStorage";
@@ -79,100 +82,78 @@ const DASHBOARD_TABS: TabItem[] = [
 export function WaqtDashboard() {
   const [activeTab, setActiveTab] = useState<DashboardTab>("today");
   const [records, setRecords] = useState<Record<string, DailySalahRecord>>({});
+  const recordsRef = useRef<Record<string, DailySalahRecord>>({});
   const [isLoaded, setIsLoaded] = useState(false);
 
   // Load records from local storage on mount
   useEffect(() => {
     const loaded = loadSalahRecords();
+    recordsRef.current = loaded;
     setRecords(loaded);
     setIsLoaded(true);
   }, []);
 
-  const todayKey = formatDateKey(new Date());
+  // The device's date; moves to the new day by itself if the app stays open past midnight (C5)
+  const todayKey = useTodayKey();
   const todayRecord = getOrCreateRecordForDate(records, todayKey);
   const streak = calculateCurrentStreak(records);
-  const weeklyStats = calculateWeeklyStats(records, new Date());
+  const weeklyStats = calculateWeeklyStats(records, parseDateKey(todayKey));
 
   const todayPrayed = Object.values(todayRecord.prayers).filter((s) => s === "prayed").length;
 
+  // Every change goes through here and always starts from the latest saved record,
+  // so several changes in a row never overwrite each other (A2)
+  const updateRecord = (dateStr: string, change: (rec: DailySalahRecord) => DailySalahRecord) => {
+    const current = getOrCreateRecordForDate(recordsRef.current, dateStr);
+    const next = { ...recordsRef.current, [dateStr]: { ...change(current), updatedAt: Date.now() } };
+    recordsRef.current = next;
+    setRecords(next);
+    saveAllSalahRecords(next);
+  };
+
   const handleUpdateTodayPrayer = (prayerKey: PrayerKey, status: PrayerStatus) => {
-    const updatedRecord: DailySalahRecord = {
-      ...todayRecord,
-      prayers: {
-        ...todayRecord.prayers,
-        [prayerKey]: status,
-      },
-      updatedAt: Date.now(),
-    };
+    updateRecord(todayKey, (rec) => ({ ...rec, prayers: { ...rec.prayers, [prayerKey]: status } }));
+  };
 
-    const newRecords = {
-      ...records,
-      [todayKey]: updatedRecord,
-    };
+  // "Mark all 5": one save with all five prayers
+  const handleMarkAllPrayed = () => {
+    updateRecord(todayKey, (rec) => ({
+      ...rec,
+      prayers: { fajr: "prayed", dhuhr: "prayed", asr: "prayed", maghrib: "prayed", isha: "prayed" },
+    }));
+  };
 
-    setRecords(newRecords);
-    saveAllSalahRecords(newRecords);
+  // Jama'ah / alone, as the user picked it (C1); after-prayer dhikr done (C3)
+  const handleUpdatePrayerDetail = (prayerKey: PrayerKey, detail: Partial<PrayerDetail>) => {
+    updateRecord(todayKey, (rec) => {
+      const prev = rec.prayerDetails?.[prayerKey] ?? { status: rec.prayers[prayerKey] };
+      return { ...rec, prayerDetails: { ...(rec.prayerDetails ?? {}), [prayerKey]: { ...prev, ...detail } } };
+    });
+  };
+
+  // Submit: stores when today's record was confirmed (C2)
+  const handleSubmitToday = () => {
+    updateRecord(todayKey, (rec) => ({ ...rec, submittedAt: Date.now() }));
   };
 
   const handleToggleTodayOptional = (key: "tahajjud" | "ishraq") => {
-    const currentVal = !!todayRecord[key];
-    const updatedRecord: DailySalahRecord = {
-      ...todayRecord,
-      [key]: !currentVal,
-      updatedAt: Date.now(),
-    };
-
-    const newRecords = {
-      ...records,
-      [todayKey]: updatedRecord,
-    };
-
-    setRecords(newRecords);
-    saveAllSalahRecords(newRecords);
+    updateRecord(todayKey, (rec) => ({ ...rec, [key]: !rec[key] }));
   };
 
   const handleQuickMakeUpKaza = () => {
-    const updatedPrayers = { ...todayRecord.prayers };
-    MAIN_PRAYERS.forEach((p) => {
-      if (updatedPrayers[p.key] === "missed") {
-        updatedPrayers[p.key] = "prayed";
-      }
+    updateRecord(todayKey, (rec) => {
+      const updatedPrayers = { ...rec.prayers };
+      MAIN_PRAYERS.forEach((p) => {
+        if (updatedPrayers[p.key] === "missed") updatedPrayers[p.key] = "prayed";
+      });
+      return { ...rec, prayers: updatedPrayers };
     });
-
-    const updatedRecord: DailySalahRecord = {
-      ...todayRecord,
-      prayers: updatedPrayers,
-      updatedAt: Date.now(),
-    };
-
-    const newRecords = {
-      ...records,
-      [todayKey]: updatedRecord,
-    };
-
-    setRecords(newRecords);
-    saveAllSalahRecords(newRecords);
   };
 
   const handleUpdatePrayerRecord = (dateStr: string, prayerKey: PrayerKey, status: PrayerStatus) => {
-    const targetRecord = getOrCreateRecordForDate(records, dateStr);
-    const updatedRecord: DailySalahRecord = {
-      ...targetRecord,
-      prayers: {
-        ...targetRecord.prayers,
-        [prayerKey]: status,
-      },
-      updatedAt: Date.now(),
-    };
-
-    const newRecords = {
-      ...records,
-      [dateStr]: updatedRecord,
-    };
-
-    setRecords(newRecords);
-    saveAllSalahRecords(newRecords);
+    updateRecord(dateStr, (rec) => ({ ...rec, prayers: { ...rec.prayers, [prayerKey]: status } }));
   };
+
 
   if (!isLoaded) {
     return (
@@ -202,7 +183,7 @@ export function WaqtDashboard() {
           }`}
         >
           <div className="flex items-center justify-between text-xs text-slate-400 font-badge tracking-wider mb-1">
-            <span>Today's Prayers</span>
+            <span>Today&apos;s Prayers</span>
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
           </div>
           <div className="text-xl sm:text-2xl font-badge font-bold text-slate-100">
@@ -346,9 +327,13 @@ export function WaqtDashboard() {
               transition={{ duration: 0.25 }}
             >
               <DailyTrackerTab
+                todayKey={todayKey}
                 todayRecord={todayRecord}
                 streak={streak}
                 onUpdatePrayer={handleUpdateTodayPrayer}
+                onMarkAllPrayed={handleMarkAllPrayed}
+                onUpdateDetail={handleUpdatePrayerDetail}
+                onSubmit={handleSubmitToday}
                 onToggleOptional={handleToggleTodayOptional}
                 onQuickMakeUpKaza={handleQuickMakeUpKaza}
               />

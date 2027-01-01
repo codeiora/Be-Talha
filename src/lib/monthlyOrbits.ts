@@ -116,7 +116,8 @@ function layerFromCategory(c: GoalCategory): OrbitLayer {
 
 /** Brings any saved monthly goal (old read-only format or new) to the v2 shape. Idempotent. */
 export function normalizeOrbit(g: MonthlyOrbitGoal): MonthlyOrbitGoal {
-  const layer = g.layer ?? layerFromCategory(g.category);
+  // an unknown layer name falls back to one taken from the category, so a bad value never breaks the page
+  const layer = g.layer && g.layer in ORBIT_LAYERS ? g.layer : layerFromCategory(g.category);
   let measure = g.measure;
   let target = g.target;
   let current = g.current;
@@ -159,10 +160,17 @@ export interface OrbitProgress {
 
 /**
  * Progress is always computed, never typed by hand.
- * - count: (manual count + finished linked sprints) / target
+ * - count: (manual count + finished linked sprints) / (target + linked sprints)
+ *   Each linked sprint adds one to the goal as well as to the count, so a card never shows 5/4.
  * - checklist: (ticked steps + finished linked sprints) / (steps + linked sprints)
+ * - a month that has been reviewed keeps the result it had at review time
  */
 export function computeOrbitProgress(g: MonthlyOrbitGoal, sprints: WeeklySprintGoal[]): OrbitProgress {
+  if (g.reviewStatus && g.frozen) {
+    const f = g.frozen;
+    const ratio = f.total > 0 ? Math.min(1, f.done / f.total) : 0;
+    return { done: f.done, total: f.total, ratio, percent: f.percent, linkedDone: f.linkedDone ?? 0, linkedTotal: f.linkedTotal ?? 0 };
+  }
   const linked = linkedSprintsFor(g.id, sprints);
   const linkedDone = linked.filter((s) => s.completed).length;
   let done = 0;
@@ -173,7 +181,7 @@ export function computeOrbitProgress(g: MonthlyOrbitGoal, sprints: WeeklySprintG
     total = steps.length + linked.length;
   } else {
     done = (g.current ?? 0) + linkedDone;
-    total = g.target ?? 1;
+    total = (g.target ?? 1) + linked.length;
   }
   const ratio = total > 0 ? Math.min(1, done / total) : 0;
   return {
@@ -183,6 +191,17 @@ export function computeOrbitProgress(g: MonthlyOrbitGoal, sprints: WeeklySprintG
     percent: Math.round(ratio * 100),
     linkedDone,
     linkedTotal: linked.length,
+  };
+}
+
+/** Snapshot of an orbit's result, stored when its month is reviewed so later sprint ticks don't change it. */
+export function freezeOrbit(g: MonthlyOrbitGoal, sprints: WeeklySprintGoal[]): MonthlyOrbitGoal {
+  const p = computeOrbitProgress({ ...g, reviewStatus: undefined, frozen: undefined }, sprints);
+  return {
+    ...g,
+    frozen: { done: p.done, total: p.total, percent: p.percent, linkedDone: p.linkedDone, linkedTotal: p.linkedTotal },
+    progress: p.percent,
+    completed: p.ratio >= 1,
   };
 }
 

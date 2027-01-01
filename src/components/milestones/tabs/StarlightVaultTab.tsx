@@ -28,6 +28,7 @@ import {
   MILESTONES_STORAGE_KEY_ARCHIVED_XP,
   MILESTONES_STORAGE_KEY_ARCHIVED_MINUTES,
   MILESTONES_STORAGE_KEY_ARCHIVED_COUNT,
+  earnedXP,
 } from "@/lib/milestoneData";
 
 interface StarlightVaultTabProps {
@@ -58,7 +59,8 @@ export function StarlightVaultTab({
   }
 
   const completedTasks = tasks.filter((t) => t.completed);
-  const totalTaskXP = completedTasks.reduce((acc, t) => acc + (t.points || 0), 0);
+  // Same XP rule as everywhere else: late sparks count at their reduced value (E1)
+  const totalTaskXP = completedTasks.reduce((acc, t) => acc + earnedXP(t), 0);
   const baseXP = 320; // historical seed base XP
   const grandTotalXP = baseXP + totalTaskXP + archivedXP;
 

@@ -29,9 +29,7 @@ import {
   recordSurahRevision,
   toggleAyahMemorized,
   loadDailyRoutine,
-  saveDailyRoutine,
   loadMutashabihat,
-  saveMutashabihat,
   loadReflections,
   saveReflections,
   loadHifzSettings,
@@ -42,7 +40,6 @@ import { MadrasahRoutineView } from "./MadrasahRoutineView";
 import { SurahDetailModal } from "./SurahDetailModal";
 import { ZenFocusMode } from "./ZenFocusMode";
 import { TadabburJournalModal } from "./TadabburJournalModal";
-import { AddMutashabihatModal } from "./AddMutashabihatModal";
 import { FacetedIlluminatedStar } from "./FacetedStar";
 
 export function HifzDashboard() {
@@ -64,7 +61,6 @@ export function HifzDashboard() {
     surah: 1,
     ayah: 1,
   });
-  const [isAddMutashabihatOpen, setIsAddMutashabihatOpen] = useState(false);
 
   // Load storage on mount
   useEffect(() => {
@@ -86,21 +82,10 @@ export function HifzDashboard() {
     setProgressList(updated);
   };
 
-  const handleUpdateRoutine = (updated: SabaqDailyRoutine) => {
-    setRoutine(updated);
-    saveDailyRoutine(updated);
-  };
-
   const handleSaveReflection = (note: AyahReflectionNote) => {
     const updated = [note, ...reflections];
     setReflections(updated);
     saveReflections(updated);
-  };
-
-  const handleSaveMutashabihat = (item: MutashabihatItem) => {
-    const updated = [item, ...mutashabihatList];
-    setMutashabihatList(updated);
-    saveMutashabihat(updated);
   };
 
   // Open Zen Mode helper
@@ -306,10 +291,6 @@ export function HifzDashboard() {
               routine={routine}
               progressList={progressList}
               mutashabihatList={mutashabihatList}
-              onUpdateRoutine={handleUpdateRoutine}
-              onRecordRevision={handleRecordRevision}
-              onOpenZenMode={handleOpenZenMode}
-              onAddMutashabihat={() => setIsAddMutashabihatOpen(true)}
             />
           </motion.div>
         )}
@@ -355,13 +336,6 @@ export function HifzDashboard() {
         initialSurah={reflectionInitialData.surah}
         initialAyah={reflectionInitialData.ayah}
         initialArabicText={reflectionInitialData.text}
-      />
-
-      {/* Add Mutashabihat Modal */}
-      <AddMutashabihatModal
-        isOpen={isAddMutashabihatOpen}
-        onClose={() => setIsAddMutashabihatOpen(false)}
-        onSave={handleSaveMutashabihat}
       />
     </div>
   );

@@ -1,5 +1,6 @@
 import { YearlyHorizonGoal, MonthlyOrbitGoal, GoalCategory, CATEGORY_MAP } from "@/types/milestones";
 import { ConstellationMilestone, ConstellationConnection, WingSection } from "@/types/constellation";
+import { readJSON, isArray } from "@/lib/safeStorage";
 import {
   MILESTONES_STORAGE_KEY_YEARLY,
   MILESTONES_STORAGE_KEY_MONTHLY,
@@ -19,8 +20,11 @@ export interface YearlyProgressInfo {
 
 const clampPct = (n: number) => Math.max(0, Math.min(100, Math.round(Number.isFinite(n) ? n : 0)));
 
+// An orbit carried to the next month lives on as its copy, so the original is not counted again (E9)
 export function linkedOrbitsFor(goal: YearlyHorizonGoal, orbits: MonthlyOrbitGoal[]) {
-  return orbits.filter((o) => o.linkedYearlyGoalId === goal.id && o.reviewStatus !== "released");
+  return orbits.filter(
+    (o) => o.linkedYearlyGoalId === goal.id && o.reviewStatus !== "released" && o.reviewStatus !== "carried"
+  );
 }
 
 export function yearlyProgress(goal: YearlyHorizonGoal, orbits: MonthlyOrbitGoal[]): YearlyProgressInfo {
@@ -42,18 +46,41 @@ export function overallYearlyPct(goals: YearlyHorizonGoal[], orbits: MonthlyOrbi
 
 // ---- Storage (read-only use on the Constellation page) ---------------------
 
-export function loadYearlyAndOrbits(): { goals: YearlyHorizonGoal[]; orbits: MonthlyOrbitGoal[] } {
-  let goals: YearlyHorizonGoal[] = DEFAULT_YEARLY_HORIZONS;
-  let orbits: MonthlyOrbitGoal[] = DEFAULT_MONTHLY_ORBITS;
+// The old stand-alone constellation (before it was driven by Yearly Pillars) kept its own data under
+// these keys. It is no longer shown, so it is moved once into one archive key, which the JSON backup
+// still includes, and the old keys are removed (F4).
+const LEGACY_CONSTELLATION_KEYS = ["be_talha_winged_constellation_v3_en", "be_talha_constellation_tasks_v3_en"];
+const LEGACY_CONSTELLATION_ARCHIVE = "be_talha_legacy_constellation_archive_v1";
+
+export function migrateLegacyConstellation(): void {
+  if (typeof window === "undefined") return;
   try {
-    const y = localStorage.getItem(MILESTONES_STORAGE_KEY_YEARLY);
-    if (y) goals = JSON.parse(y);
-    const m = localStorage.getItem(MILESTONES_STORAGE_KEY_MONTHLY);
-    if (m) orbits = JSON.parse(m);
-  } catch (e) {
-    console.error("Failed to read yearly goals:", e);
+    const found: Record<string, string> = {};
+    LEGACY_CONSTELLATION_KEYS.forEach((k) => {
+      const v = localStorage.getItem(k);
+      if (v !== null) found[k] = v;
+    });
+    if (Object.keys(found).length === 0) return;
+    const prev = localStorage.getItem(LEGACY_CONSTELLATION_ARCHIVE);
+    const merged = { ...(prev ? JSON.parse(prev) : {}), ...found, archivedAt: Date.now() };
+    localStorage.setItem(LEGACY_CONSTELLATION_ARCHIVE, JSON.stringify(merged));
+    // Old keys go only after the archive was written
+    Object.keys(found).forEach((k) => localStorage.removeItem(k));
+  } catch {
+    /* leave the old keys in place if anything fails */
   }
-  return { goals: Array.isArray(goals) ? goals : [], orbits: Array.isArray(orbits) ? orbits : [] };
+}
+
+export function loadYearlyAndOrbits(): { goals: YearlyHorizonGoal[]; orbits: MonthlyOrbitGoal[] } {
+  migrateLegacyConstellation();
+  // Each key is read on its own; an unreadable key is set aside (and the user told) and shows as empty,
+  // so sample data never stands in for real data (A6)
+  const y = readJSON<YearlyHorizonGoal[]>(MILESTONES_STORAGE_KEY_YEARLY, DEFAULT_YEARLY_HORIZONS, isArray);
+  const m = readJSON<MonthlyOrbitGoal[]>(MILESTONES_STORAGE_KEY_MONTHLY, DEFAULT_MONTHLY_ORBITS, isArray);
+  return {
+    goals: y.status === "corrupt" ? [] : y.value,
+    orbits: m.status === "corrupt" ? [] : m.value,
+  };
 }
 
 // ---- Placement: yearly goals become stars of the winged constellation -----

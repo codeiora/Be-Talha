@@ -18,6 +18,7 @@ import {
   Repeat,
 } from "lucide-react";
 import { getSurahMeta, getAyahAudioUrl } from "@/lib/quranData";
+import { addTakrar } from "@/lib/hifzStorage";
 import { ReciterId } from "@/types/hifz";
 
 interface AmukhtaZenModalProps {
@@ -68,10 +69,16 @@ export function AmukhtaZenModal({
   const [currentAyah, setCurrentAyah] = useState(1);
   const [isPlaying, setIsPlaying] = useState(false);
   const [reciter, setReciter] = useState<ReciterId>("husary");
-  const [takrarLoop, setTakrarLoop] = useState(1);
+  // Takrar starts at 0: nothing counts as done before the first repetition (D6)
+  const [takrarLoop, setTakrarLoop] = useState(0);
   const [arabicText, setArabicText] = useState("");
   const [translationText, setTranslationText] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  // When an ayah can't be fetched, say so; never show a placeholder as if it were the ayah (D1)
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [retryNonce, setRetryNonce] = useState(0);
+  const isPlayingRef = useRef(false);
+  isPlayingRef.current = isPlaying;
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -144,6 +151,7 @@ export function AmukhtaZenModal({
   useEffect(() => {
     let cancelled = false;
     const key = `${surahNumber}:${currentAyah}`;
+    setLoadFailed(false);
 
     if (OFFLINE_AYAH_SAMPLE[key]) {
       setArabicText(OFFLINE_AYAH_SAMPLE[key].arabic);
@@ -152,26 +160,27 @@ export function AmukhtaZenModal({
     }
 
     setIsLoading(true);
+    setArabicText("");
+    setTranslationText("");
+    const fail = () => {
+      if (cancelled) return;
+      setArabicText("");
+      setTranslationText("");
+      setLoadFailed(true);
+    };
     fetch(`https://api.alquran.cloud/v1/ayah/${surahNumber}:${currentAyah}/editions/quran-uthmani,bn.bengali`)
       .then((res) => res.json())
       .then((data) => {
-        if (!cancelled && data.code === 200 && data.data?.length >= 2) {
-          setArabicText(data.data[0].text);
+        // Only the ayah that was asked for is shown; anything else is treated as a failed load
+        const a = data?.data?.[0];
+        if (!cancelled && data.code === 200 && data.data?.length >= 2 && a?.numberInSurah === currentAyah && a?.surah?.number === surahNumber) {
+          setArabicText(a.text);
           setTranslationText(data.data[1].text);
-        } else if (!cancelled && OFFLINE_AYAH_SAMPLE[`${surahNumber}:1`]) {
-          setArabicText(OFFLINE_AYAH_SAMPLE[`${surahNumber}:1`].arabic);
-          setTranslationText(OFFLINE_AYAH_SAMPLE[`${surahNumber}:1`].translation);
-        } else if (!cancelled) {
-          setArabicText(`آية رقم ${currentAyah} من سورة ${meta?.nameArabic}`);
-          setTranslationText(`Surah ${meta?.nameEnglish}, ayah ${currentAyah}.`);
+        } else {
+          fail();
         }
       })
-      .catch(() => {
-        if (!cancelled) {
-          setArabicText(`آية رقم ${currentAyah} من سورة ${meta?.nameArabic}`);
-          setTranslationText(`Surah ${meta?.nameEnglish}, ayah ${currentAyah}.`);
-        }
-      })
+      .catch(fail)
       .finally(() => {
         if (!cancelled) setIsLoading(false);
       });
@@ -179,42 +188,60 @@ export function AmukhtaZenModal({
     return () => {
       cancelled = true;
     };
-  }, [surahNumber, currentAyah, meta]);
+  }, [surahNumber, currentAyah, meta, retryNonce]);
 
-  // Audio setup
+  // Audio: one player, whose real state drives the play button (D5)
   useEffect(() => {
-    if (!audioRef.current) {
-      audioRef.current = new Audio();
-    }
+    const audio = new Audio();
+    audioRef.current = audio;
+    const onPlay = () => setIsPlaying(true);
+    const onPause = () => setIsPlaying(false);
+    audio.addEventListener("play", onPlay);
+    audio.addEventListener("pause", onPause);
+    audio.addEventListener("error", onPause);
+    return () => {
+      // Closing the Zen window stops the recitation
+      audio.pause();
+      audio.removeEventListener("play", onPlay);
+      audio.removeEventListener("pause", onPause);
+      audio.removeEventListener("error", onPause);
+      audio.removeAttribute("src");
+      audio.load();
+      audioRef.current = null;
+    };
+  }, []);
+
+  // New ayah or reciter: load it, and keep playing only if it was playing
+  useEffect(() => {
     const audio = audioRef.current;
+    if (!audio) return;
+    const wasPlaying = isPlayingRef.current;
+    audio.pause();
     audio.src = getAyahAudioUrl(surahNumber, currentAyah, reciter);
 
     const handleEnded = () => {
       if (currentAyah < totalAyahs) {
+        isPlayingRef.current = true;
         setCurrentAyah((prev) => prev + 1);
       } else {
         setIsPlaying(false);
       }
     };
-
     audio.addEventListener("ended", handleEnded);
-    if (isPlaying) {
-      audio.play().catch(() => setIsPlaying(false));
-    }
+    if (wasPlaying) audio.play().catch(() => setIsPlaying(false));
 
     return () => {
       audio.removeEventListener("ended", handleEnded);
-      audio.pause();
     };
-  }, [surahNumber, currentAyah, reciter]);
+  }, [surahNumber, currentAyah, reciter, totalAyahs]);
 
   const toggleAudio = () => {
-    if (!audioRef.current) return;
-    if (isPlaying) {
-      audioRef.current.pause();
-      setIsPlaying(false);
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (!audio.paused) {
+      audio.pause();
     } else {
-      audioRef.current.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+      audio.play().catch(() => setIsPlaying(false));
     }
   };
 
@@ -280,7 +307,7 @@ export function AmukhtaZenModal({
           <div className="text-xs font-badge text-amber-300/80 flex items-center justify-center gap-2">
             <span>Ayah {currentAyah} / {totalAyahs}</span>
             <span>•</span>
-            <span className="text-slate-400">Takrar loop: {takrarLoop} done</span>
+            <span className="text-slate-400">Takrar done: {takrarLoop}</span>
           </div>
 
           {/* Majestic Arabic Text */}
@@ -292,6 +319,17 @@ export function AmukhtaZenModal({
               {isLoading ? (
                 <span className="text-slate-500 text-lg animate-pulse font-sans">
                   Loading ayah...
+                </span>
+              ) : loadFailed ? (
+                <span className="flex flex-col items-center gap-3 text-base font-sans text-rose-200" dir="ltr">
+                  <span>Couldn&apos;t load this ayah. Please try again.</span>
+                  <button
+                    type="button"
+                    onClick={() => setRetryNonce((n) => n + 1)}
+                    className="px-4 py-1.5 rounded-xl text-xs font-badge bg-amber-500/15 text-amber-200 border border-amber-400/40 hover:bg-amber-500/25"
+                  >
+                    Try again
+                  </button>
                 </span>
               ) : (
                 arabicText
@@ -365,7 +403,10 @@ export function AmukhtaZenModal({
 
               {/* Takrar Increment */}
               <button
-                onClick={() => setTakrarLoop((l) => l + 1)}
+                onClick={() => {
+                  setTakrarLoop((l) => l + 1);
+                  addTakrar(surahNumber, currentAyah); // saved with the surah and ayah (D6)
+                }}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-white/10 text-xs font-badge text-slate-300 hover:text-white transition"
                 title="Add one takrar"
               >

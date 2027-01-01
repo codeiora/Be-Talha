@@ -141,7 +141,7 @@ export function SupernovaRewardOverlay({
           </h2>
 
           <p className="text-xs sm:text-sm font-subheading text-slate-300 mb-6 max-w-md mx-auto">
-            You conquered today's highest priority challenge with relentless discipline.
+            You conquered today&apos;s highest priority challenge with relentless discipline.
           </p>
 
           {/* Task Highlight Card */}
@@ -156,7 +156,7 @@ export function SupernovaRewardOverlay({
               </span>
             </div>
             <p className="text-sm sm:text-base font-subheading font-medium text-white">
-              {task.title}
+              <span data-no-translate>{task.title}</span>
             </p>
           </div>
 

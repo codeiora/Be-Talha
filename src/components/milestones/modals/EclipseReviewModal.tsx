@@ -113,7 +113,7 @@ export function EclipseReviewModal({
                     <span className="text-sm text-slate-400 font-subheading ml-2">({MONTH_NAMES_BN[month]})</span>
                   </h3>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Choose a path for each orbit. Leaving one unfinished isn't failure, it's a lesson.
+                    Choose a path for each orbit. Leaving one unfinished isn&apos;t failure, it&apos;s a lesson.
                   </p>
                 </div>
               </div>
@@ -146,7 +146,7 @@ export function EclipseReviewModal({
                         <span className={`text-[10px] font-badge px-2 py-0.5 rounded-full border ${layer.chip}`}>
                           {layer.label} · {layer.bengali}
                         </span>
-                        <h4 className="text-sm font-semibold text-white mt-1.5 truncate">{o.title}</h4>
+                        <h4 className="text-sm font-semibold text-white mt-1.5 truncate"><span data-no-translate>{o.title}</span></h4>
                       </div>
                       <div className={`text-sm font-badge flex items-center gap-1 ${complete ? "text-amber-300" : "text-slate-300"}`}>
                         {complete && <CheckCircle2 className="w-4 h-4" />}

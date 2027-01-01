@@ -15,7 +15,10 @@
  *  - Arabic Quran text and its Bengali translation (they contain no English)
  */
 
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+
+// useLayoutEffect runs before the browser paints; on the server it isn't available
+const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 import { en } from "./en";
 import { bn } from "./bn";
 
@@ -239,8 +242,8 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
   const langRef = useRef<Lang>("en");
 
-  // read the saved choice after the page has loaded
-  useEffect(() => {
+  // read the saved choice before the first paint, so English doesn't flash first (F6)
+  useIsoLayoutEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved === "bn" || saved === "en") setLangState(saved);
@@ -253,7 +256,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const toggle = useCallback(() => setLang(langRef.current === "en" ? "bn" : "en"), [setLang]);
 
-  useEffect(() => {
+  useIsoLayoutEffect(() => {
     langRef.current = lang;
     const html = document.documentElement;
     html.lang = lang === "bn" ? "bn" : "en";
@@ -265,7 +268,15 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       const titleEl = document.querySelector("title");
       if (titleEl) processTree(titleEl, lang);
     };
-    // wait a frame so React has finished putting the page together
+    // The page is already built when this runs, so the first pass happens before the first paint
+    let saved: string | null = null;
+    try { saved = localStorage.getItem(STORAGE_KEY); } catch {}
+    const waitingForSaved = saved === "bn" && lang === "en"; // the saved choice is applied on the next render
+    if (!waitingForSaved) {
+      run();
+      html.classList.remove("i18n-pending");
+    }
+    // one more pass a frame later, for anything React added in the meantime
     raf = requestAnimationFrame(run);
 
     if (lang === "en") return () => cancelAnimationFrame(raf);

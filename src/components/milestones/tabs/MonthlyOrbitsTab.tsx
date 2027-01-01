@@ -15,12 +15,10 @@ import {
   Check,
   Moon,
   AlertTriangle,
-  Sparkles,
 } from "lucide-react";
 import { MonthlyOrbitGoal, WeeklySprintGoal } from "@/types/milestones";
 import {
   MONTH_NAMES,
-  MONTH_NAMES_BN,
   ORBIT_LAYERS,
   WEIGHT_META,
   STALE_AFTER_MS,
@@ -33,6 +31,7 @@ import {
   overallProgress,
   relativeTimeBn,
   toBn,
+  freezeOrbit,
 } from "@/lib/monthlyOrbits";
 import { OrbitEditorModal, OrbitDraft } from "../modals/OrbitEditorModal";
 import { EclipseReviewModal, ReviewDecision } from "../modals/EclipseReviewModal";
@@ -41,8 +40,21 @@ import { YearAtAGlance } from "./YearAtAGlance";
 interface MonthlyOrbitsTabProps {
   monthlyGoals: MonthlyOrbitGoal[];
   weeklyGoals: WeeklySprintGoal[];
-  onSaveOrbits: (orbits: MonthlyOrbitGoal[]) => void;
+  /** relink: old orbit id → new orbit id, so weekly sprints follow a carried orbit (E5) */
+  onSaveOrbits: (orbits: MonthlyOrbitGoal[], relink?: Record<string, string>) => void;
   onToggleSprint: (sprintId: string) => void;
+  /** Today's local date (YYYY-MM-DD); changes at midnight so the month rolls over on an open page (E3) */
+  todayKey: string;
+}
+
+/** Days left in the month, counting today: the last day is 1 (E7) */
+function daysRemaining(month: number, year: number, now: Date): number {
+  return daysInMonth(month, year) - now.getDate() + 1;
+}
+
+function keyToDate(key: string): Date {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, (m || 1) - 1, d || 1);
 }
 
 // ---------------------------------------------------------------------------
@@ -133,6 +145,7 @@ function HorizonBar({
   onReview,
   reviewEnabled,
   reviewHint,
+  now,
 }: {
   month: number;
   year: number;
@@ -142,10 +155,9 @@ function HorizonBar({
   onReview: () => void;
   reviewEnabled: boolean;
   reviewHint: string;
+  now: Date;
 }) {
-  const now = new Date();
-  const total = daysInMonth(month, year);
-  const daysLeft = total - now.getDate();
+  const daysLeft = daysRemaining(month, year, now);
   const elapsed = monthElapsed(month, year, now);
   const overall = overallProgress(orbits, sprints);
   const drift = overall - elapsed;
@@ -199,7 +211,7 @@ function HorizonBar({
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-badge tracking-wide bg-amber-500/10 text-amber-300 border border-amber-400/30">
                 MONTHLY ORBITS
               </span>
-              <span className="text-[11px] font-mono text-slate-400">{toBn(daysLeft)} days left</span>
+              <span className="text-[11px] font-mono text-slate-400">{daysLeft <= 1 ? "Last day" : `${toBn(daysLeft)} days left`}</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-heading text-white">
               {MONTH_NAMES[month]} <span className="text-amber-300/90">{year}</span>
@@ -351,9 +363,14 @@ function OrbitCard({
     setTimeout(() => setFloaters((f) => f.filter((x) => x.id !== id)), 900);
   };
 
+  // The box shows the same number as the card (own count + finished linked sprints),
+  // so the typed total is turned back into the own count here (E4)
   const commitCount = () => {
-    const n = Math.max(0, Math.round(Number(countInput)));
-    if (!Number.isNaN(n) && n !== orbit.current) touch({ ...orbit, current: n });
+    const typed = Math.round(Number(countInput));
+    if (!Number.isNaN(typed)) {
+      const n = Math.max(0, typed - p.linkedDone);
+      if (n !== (orbit.current ?? 0)) touch({ ...orbit, current: n });
+    }
     setEditingCount(false);
   };
 
@@ -429,8 +446,8 @@ function OrbitCard({
               </motion.span>
             )}
           </div>
-          <h3 className={`font-heading text-white leading-snug ${orbit.isPrimary ? "text-xl" : "text-base"}`}>{orbit.title}</h3>
-          {orbit.notes && <p className="text-xs text-slate-400 font-subheading">{orbit.notes}</p>}
+          <h3 className={`font-heading text-white leading-snug ${orbit.isPrimary ? "text-xl" : "text-base"}`}><span data-no-translate>{orbit.title}</span></h3>
+          {orbit.notes && <p className="text-xs text-slate-400 font-subheading"><span data-no-translate>{orbit.notes}</span></p>}
         </div>
 
         {/* Actions */}
@@ -482,7 +499,7 @@ function OrbitCard({
               >
                 {s.done && <Check className="w-3 h-3 text-slate-950" strokeWidth={3} />}
               </motion.span>
-              <span className={`text-sm transition ${s.done ? "text-slate-500 line-through" : "text-slate-200"}`}>{s.title}</span>
+              <span className={`text-sm transition ${s.done ? "text-slate-500 line-through" : "text-slate-200"}`}><span data-no-translate>{s.title}</span></span>
             </motion.button>
           ))}
         </div>
@@ -510,7 +527,7 @@ function OrbitCard({
             ) : (
               <button
                 onClick={() => {
-                  setCountInput(String(orbit.current ?? 0));
+                  setCountInput(String(p.done));
                   setEditingCount(true);
                 }}
                 title="Click to type the number"
@@ -573,7 +590,7 @@ function OrbitCard({
                     s.completed ? "bg-indigo-300 shadow-[0_0_6px_#a5b4fc]" : "bg-slate-600"
                   }`}
                 />
-                <span className={`truncate ${s.completed ? "line-through decoration-indigo-300/50" : ""}`}>{s.title}</span>
+                <span className={`truncate ${s.completed ? "line-through decoration-indigo-300/50" : ""}`}><span data-no-translate>{s.title}</span></span>
               </motion.button>
             ))}
           </div>
@@ -599,12 +616,12 @@ function OrbitCard({
 // ---------------------------------------------------------------------------
 // Main tab
 // ---------------------------------------------------------------------------
-export function MonthlyOrbitsTab({ monthlyGoals, weeklyGoals, onSaveOrbits, onToggleSprint }: MonthlyOrbitsTabProps) {
-  const now = new Date();
+export function MonthlyOrbitsTab({ monthlyGoals, weeklyGoals, onSaveOrbits, onToggleSprint, todayKey }: MonthlyOrbitsTabProps) {
+  const now = useMemo(() => keyToDate(todayKey), [todayKey]);
   const curMonth = now.getMonth();
   const curYear = now.getFullYear();
   const curIdx = monthIndex(curMonth, curYear);
-  const daysLeft = daysInMonth(curMonth, curYear) - now.getDate();
+  const daysLeft = daysRemaining(curMonth, curYear, now);
 
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<MonthlyOrbitGoal | null>(null);
@@ -636,7 +653,17 @@ export function MonthlyOrbitsTab({ monthlyGoals, weeklyGoals, onSaveOrbits, onTo
   const carryIdx = reviewTarget ? Math.max(reviewTarget.idx + 1, curIdx) : curIdx;
   const carryLabel = `${MONTH_NAMES[carryIdx % 12]} ${Math.floor(carryIdx / 12)}`;
 
-  const replace = (o: MonthlyOrbitGoal) => onSaveOrbits(monthlyGoals.map((g) => (g.id === o.id ? o : g)));
+  // Only one Primary Focus per month: making one primary clears it on the others of that month (E5)
+  const withSinglePrimary = (list: MonthlyOrbitGoal[], keep: MonthlyOrbitGoal) =>
+    keep.isPrimary
+      ? list.map((g) =>
+          g.id !== keep.id && g.isPrimary && !g.reviewStatus && g.month === keep.month && g.year === keep.year
+            ? { ...g, isPrimary: false }
+            : g
+        )
+      : list;
+  const replace = (o: MonthlyOrbitGoal) =>
+    onSaveOrbits(withSinglePrimary(monthlyGoals.map((g) => (g.id === o.id ? o : g)), o));
 
   const openNew = () => {
     setEditing(null);
@@ -682,7 +709,7 @@ export function MonthlyOrbitsTab({ monthlyGoals, weeklyGoals, onSaveOrbits, onTo
         createdAt: Date.now(),
         updatedAt: Date.now(),
       };
-      onSaveOrbits([...monthlyGoals, fresh]);
+      onSaveOrbits(withSinglePrimary([...monthlyGoals, fresh], fresh));
     }
     setEditorOpen(false);
     setEditing(null);
@@ -695,13 +722,26 @@ export function MonthlyOrbitsTab({ monthlyGoals, weeklyGoals, onSaveOrbits, onTo
     const carryYear = Math.floor(carryIdx / 12);
     const targetIds = new Set(reviewTarget.orbits.map((r) => r.id));
     const additions: MonthlyOrbitGoal[] = [];
+    const relink: Record<string, string> = {};
+    // A month can keep one Primary Focus; a carried primary stays primary only if that month has none yet (E5)
+    let carryHasPrimary = monthlyGoals.some(
+      (g) => g.isPrimary && !g.reviewStatus && g.month === carryMonth && g.year === carryYear
+    );
     const updated = monthlyGoals.map((o) => {
       const d = decisions[o.id];
       if (!d || !targetIds.has(o.id)) return o;
+      // The reviewed month keeps the result it had now, so later sprint ticks don't change it (E8)
+      const frozenOrbit = freezeOrbit(o, weeklyGoals);
       if (d.status === "carried") {
+        const newOrbitId = newId("orbit");
+        relink[o.id] = newOrbitId;
+        const primary = !!o.isPrimary && !carryHasPrimary;
+        if (primary) carryHasPrimary = true;
         additions.push({
           ...o,
-          id: newId("orbit"),
+          isPrimary: primary,
+          frozen: undefined,
+          id: newOrbitId,
           month: carryMonth,
           year: carryYear,
           carriedFromId: o.id,
@@ -713,9 +753,10 @@ export function MonthlyOrbitsTab({ monthlyGoals, weeklyGoals, onSaveOrbits, onTo
           updatedAt: ts,
         });
       }
-      return { ...o, reviewStatus: d.status, reviewedAt: ts, lesson: d.lesson?.trim() || undefined, isPrimary: false };
+      return { ...frozenOrbit, reviewStatus: d.status, reviewedAt: ts, lesson: d.lesson?.trim() || undefined, isPrimary: false };
     });
-    onSaveOrbits([...updated, ...additions]);
+    // Weekly sprints linked to a carried orbit move with it, so their links aren't lost (E5/E11)
+    onSaveOrbits([...updated, ...additions], relink);
     setReviewOpen(false);
   };
 
@@ -732,6 +773,7 @@ export function MonthlyOrbitsTab({ monthlyGoals, weeklyGoals, onSaveOrbits, onTo
         reviewIdx={reviewTarget ? reviewTarget.idx : null}
         onOpenReview={() => setReviewOpen(true)}
         onJumpToCurrent={() => currentRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+        onDeleteOrbit={(id) => onSaveOrbits(monthlyGoals.filter((g) => g.id !== id))}
       />
 
       <div ref={currentRef} className="scroll-mt-24">
@@ -744,6 +786,7 @@ export function MonthlyOrbitsTab({ monthlyGoals, weeklyGoals, onSaveOrbits, onTo
         onReview={() => setReviewOpen(true)}
         reviewEnabled={!!reviewTarget}
         reviewHint={reviewHint}
+        now={now}
       />
       </div>
 
@@ -782,7 +825,7 @@ export function MonthlyOrbitsTab({ monthlyGoals, weeklyGoals, onSaveOrbits, onTo
             <Orbit className="absolute inset-0 m-auto w-8 h-8 text-amber-300/80" />
           </div>
           <div>
-            <h3 className="text-lg font-heading text-white">This month's orbit is still empty</h3>
+            <h3 className="text-lg font-heading text-white">This month&apos;s orbit is still empty</h3>
             <p className="text-xs text-slate-400 font-subheading mt-1">Add what you want to achieve this month, one at a time.</p>
           </div>
           <motion.button

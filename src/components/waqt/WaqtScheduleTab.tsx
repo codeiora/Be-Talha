@@ -103,15 +103,18 @@ export function WaqtScheduleTab() {
     [settings, now ? Math.floor(now.getTime() / 60000) : 0]
   );
   const windows = useMemo(() => getWaqtWindows(dayTimes), [dayTimes]);
-  const activeWaqtId: WaqtId = now ? getActiveWaqt(dayTimes, now) : "fajr";
+  // null between windows (after sunrise before Ishraq, and the zawal minutes before Zuhr)
+  const activeWaqtId: WaqtId | null = now ? getActiveWaqt(dayTimes, now) : null;
   const currentTime = now
-    ? new Intl.DateTimeFormat("en-US", {
-        timeZone: settings.tz,
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: true,
-      }).format(now)
+    ? (() => {
+        const f = (tz: string) =>
+          new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true }).format(now);
+        try {
+          return f(settings.tz);
+        } catch {
+          return f("Asia/Dhaka");
+        }
+      })()
     : "";
 
   return (
@@ -141,7 +144,11 @@ export function WaqtScheduleTab() {
 
             <div className="px-3.5 py-2 rounded-2xl bg-cyan-950/60 border border-cyan-500/30 text-cyan-300 text-xs font-badge flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
-              <span>Current Waqt: {WAQT_PERIODS.find((w) => w.id === activeWaqtId)?.bengaliName.split(" ")[0]}</span>
+              <span>
+                {activeWaqtId
+                  ? `Current Waqt: ${WAQT_PERIODS.find((w) => w.id === activeWaqtId)?.bengaliName.split(" ")[0] ?? ""}`
+                  : "Between prayer times"}
+              </span>
             </div>
           </div>
         </div>

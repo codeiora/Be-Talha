@@ -5,6 +5,10 @@ const config: Config = {
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
+    // class names are also built in these folders (F2)
+    "./src/lib/**/*.{js,ts,jsx,tsx}",
+    "./src/types/**/*.{js,ts,jsx,tsx}",
+    "./src/hooks/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {
     extend: {
@@ -28,7 +32,7 @@ const config: Config = {
       },
       fontFamily: {
         // Base Latin body & UI font (Inter + Atma for Bengali + system fallback)
-        sans: ["var(--font-sans)", "var(--font-inter)", "var(--font-bengali)", "sans-serif"],
+        sans: ["var(--font-inter)", "var(--font-bengali)", "sans-serif"],
         bengali: ["var(--font-bengali)", "sans-serif"],
 
         // Headings & Titles: Alkatra (with Atma fallback for Bengali)

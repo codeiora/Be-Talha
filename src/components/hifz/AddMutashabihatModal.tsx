@@ -10,26 +10,29 @@ interface AddMutashabihatModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (item: MutashabihatItem) => void;
+  /** When given, the form edits this pair instead of adding a new one (D7) */
+  initial?: MutashabihatItem | null;
 }
 
 export function AddMutashabihatModal({
   isOpen,
   onClose,
   onSave,
+  initial,
 }: AddMutashabihatModalProps) {
-  const [title, setTitle] = useState("");
-  const [surahA, setSurahA] = useState(2);
-  const [ayahA, setAyahA] = useState(1);
-  const [textA, setTextA] = useState("");
-  const [transA, setTransA] = useState("");
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [surahA, setSurahA] = useState(initial?.surahA ?? 2);
+  const [ayahA, setAyahA] = useState(initial?.ayahA ?? 1);
+  const [textA, setTextA] = useState(initial?.textA ?? "");
+  const [transA, setTransA] = useState(initial?.translationA ?? "");
 
-  const [surahB, setSurahB] = useState(3);
-  const [ayahB, setAyahB] = useState(1);
-  const [textB, setTextB] = useState("");
-  const [transB, setTransB] = useState("");
+  const [surahB, setSurahB] = useState(initial?.surahB ?? 3);
+  const [ayahB, setAyahB] = useState(initial?.ayahB ?? 1);
+  const [textB, setTextB] = useState(initial?.textB ?? "");
+  const [transB, setTransB] = useState(initial?.translationB ?? "");
 
-  const [differenceNote, setDifferenceNote] = useState("");
-  const [tip, setTip] = useState("");
+  const [differenceNote, setDifferenceNote] = useState(initial?.differenceNote ?? "");
+  const [tip, setTip] = useState(initial?.tip ?? "");
 
   if (!isOpen) return null;
 
@@ -38,19 +41,20 @@ export function AddMutashabihatModal({
     if (!title.trim() || !differenceNote.trim()) return;
 
     const newItem: MutashabihatItem = {
-      id: `mut-${Date.now()}`,
+      ...(initial ?? {}),
+      id: initial?.id ?? `mut-${Date.now()}`,
       title: title.trim(),
       surahA,
       ayahA,
-      textA: textA.trim() || "آية الأولى...",
+      textA: textA.trim(),
       translationA: transA.trim() || "",
       surahB,
       ayahB,
-      textB: textB.trim() || "آية الثانية...",
+      textB: textB.trim(),
       translationB: transB.trim() || "",
       differenceNote: differenceNote.trim(),
       tip: tip.trim() || undefined,
-      isCustom: true,
+      isCustom: initial ? initial.isCustom : true,
     };
 
     onSave(newItem);
@@ -70,7 +74,7 @@ export function AddMutashabihatModal({
             <div className="flex items-center gap-2">
               <ShieldAlert className="w-5 h-5 text-purple-400" />
               <h3 className="text-lg font-bold font-heading text-white">
-                Add Mutashabihaat Pair
+                {initial ? "Edit Mutashabihaat Pair" : "Add Mutashabihaat Pair"}
               </h3>
             </div>
             <button

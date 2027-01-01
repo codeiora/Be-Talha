@@ -52,7 +52,8 @@ import {
   saveSabqiItems,
   addSabqiItem,
   updateSabqiRating,
-  deleteSabqiItem,
+  graduateSabqiItem,
+  SABQI_DAYS,
   loadHifzSettings,
   getInitialSabqiItems,
 } from "@/lib/hifzStorage";
@@ -302,7 +303,8 @@ export function SabqiOrbit() {
   // Delete / Graduate to Amukhta
   const handleDeleteItem = (id: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    const updated = deleteSabqiItem(id);
+    // The button says "Graduate to Amukhta", so the portion really moves there (D2)
+    const updated = graduateSabqiItem(id);
     setSabqiList(updated);
     if (activeReviewItem?.id === id) {
       setActiveReviewItem(null);
@@ -500,7 +502,7 @@ export function SabqiOrbit() {
             </h1>
 
             <p className="text-sm font-subheading text-slate-300 max-w-2xl leading-relaxed">
-              Consolidate portions memorized over the last 7 to 15 days before short-term memory decays.
+              {`Consolidate portions memorized over the last ${SABQI_DAYS} days before short-term memory decays. After ${SABQI_DAYS} days a portion moves to Amukhta.`}{" "}
               Regular revision prevents forgetting and anchors newly formed constellations into permanent memory.
             </p>
           </div>
@@ -583,7 +585,7 @@ export function SabqiOrbit() {
           {/* Retention Loop Count */}
           <div className="p-3.5 rounded-2xl bg-slate-900/60 border border-white/5 space-y-1">
             <div className="flex items-center justify-between text-xs font-badge text-slate-400">
-              <span>7–15 Day Queue</span>
+              <span>{`${SABQI_DAYS}-Day Queue`}</span>
               <Layers className="w-3.5 h-3.5 text-cyan-400" />
             </div>
             <div className="flex items-baseline gap-1.5">
@@ -715,7 +717,7 @@ export function SabqiOrbit() {
 
           <div className="text-[11px] font-badge text-slate-400 flex items-center gap-2">
             <span className="inline-block w-2 h-2 rounded-full bg-cyan-400" />
-            <span>Retention Window: 7–15 Days</span>
+            <span>{`Retention Window: ${SABQI_DAYS} Days`}</span>
           </div>
         </div>
 
@@ -726,7 +728,7 @@ export function SabqiOrbit() {
             <p className="text-xs font-subheading text-slate-400 max-w-sm mx-auto">
               {searchQuery || statusFilter !== "all"
                 ? "No portions match your current search or filter criteria."
-                : "Your 7–15 day queue is currently empty. Completing a daily Sabaq will automatically populate this orbit."}
+                : `Your ${SABQI_DAYS}-day queue is currently empty. Completing a daily Sabaq will automatically populate this orbit.`}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
               <button
@@ -820,7 +822,7 @@ export function SabqiOrbit() {
 
                     {item.notes && (
                       <p className="text-[11px] font-subheading text-slate-400 bg-slate-900/60 p-2 rounded-xl border border-white/5 italic">
-                        &ldquo;{item.notes}&rdquo;
+                        &ldquo;<span data-no-translate>{item.notes}</span>&rdquo;
                       </p>
                     )}
                   </div>
@@ -932,7 +934,7 @@ export function SabqiOrbit() {
                     <button
                       onClick={(e) => handleDeleteItem(item.id, e)}
                       className="text-slate-500 hover:text-rose-400 transition"
-                      title="Remove from Sabqi / Graduate to Amukhta"
+                      title="Graduate to Amukhta (leaves the Sabqi queue)"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

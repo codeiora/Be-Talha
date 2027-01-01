@@ -39,6 +39,7 @@ import {
   playMilestoneChime,
   getTodayDateKey,
   getTaskDecayInfo,
+  todaySparkStats,
   formatMinutes,
   getDailyCapacityStatus,
   BlueprintSparkItem,
@@ -48,6 +49,7 @@ import {
 import { DeepWorkOrbitModal } from "../modals/DeepWorkOrbitModal";
 import { SupernovaRewardOverlay } from "../modals/SupernovaRewardOverlay";
 import { ManageBlueprintModal } from "../modals/ManageBlueprintModal";
+import { readJSON, writeJSON, isArray } from "@/lib/safeStorage";
 
 interface TodaySparksTabProps {
   tasks: TodaySparkGoal[];
@@ -58,6 +60,7 @@ interface TodaySparksTabProps {
   onCarryOverTasks: () => void;
   onUpdateTask?: (updatedTask: TodaySparkGoal) => void;
   onReorderTasks?: (newTasks: TodaySparkGoal[]) => void;
+  onAddTasks?: (list: Omit<TodaySparkGoal, "id" | "createdAt" | "dateKey">[]) => void;
 }
 
 export function TodaySparksTab({
@@ -69,6 +72,7 @@ export function TodaySparksTab({
   onCarryOverTasks,
   onUpdateTask,
   onReorderTasks,
+  onAddTasks,
 }: TodaySparksTabProps) {
   // Input bar state
   const [title, setTitle] = useState("");
@@ -82,6 +86,8 @@ export function TodaySparksTab({
 
   // Blueprint routine state
   const [blueprint, setBlueprint] = useState<BlueprintSparkItem[]>(DEFAULT_DAILY_BLUEPRINT);
+  // "loading" until storage is read; "corrupt" when the saved routine could not be read (it is never overwritten then)
+  const [blueprintState, setBlueprintState] = useState<"loading" | "ready" | "corrupt">("loading");
   const [isBlueprintModalOpen, setIsBlueprintModalOpen] = useState(false);
 
   // Subtask local inputs state (map of taskId -> string)
@@ -95,47 +101,54 @@ export function TodaySparksTab({
   const [supernovaTask, setSupernovaTask] = useState<TodaySparkGoal | null>(null);
   const [supernovaPoints, setSupernovaPoints] = useState<number>(0);
 
-  // Load custom blueprint from localStorage
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(MILESTONES_STORAGE_KEY_BLUEPRINT);
-      if (stored) {
-        const parsed: BlueprintSparkItem[] = JSON.parse(stored);
-        const LEGACY_MAP: Record<string, string> = {
-          "ফজর সালাত, মাসনুন দুআ ও আত্মিক সূচনা": "Dawn Prayer, Sunnah Adhkar & Spiritual Grounding",
-          "কুরআন মুখস্থ ও পুনরাবৃত্তি (সবক ও রিভিশন)": "Quran Memorization — Sabaq Recitation & Precision Revision",
-          "সকালের প্রাতরাশ, গোসল ও ফ্রেশ হওয়া": "Morning Routine — Grooming, Shower & Wholesome Breakfast",
-          "ডিপ ওয়ার্ক পর্ব ১ — কোর সিস্টেম ও কোডিং": "Deep Work Block 1 — Architecture & Core Systems Craft",
-          "ডিপ ওয়ার্ক পর্ব ১ — কোর সিস্টেম ও কোডিং": "Deep Work Block 1 — Architecture & Core Systems Craft",
-          "জোহর সালাত ও মধ্যাহ্ন বিরতি": "Dhuhr Prayer & Mindful Nourishment Break",
-          "ব্যায়াম, হাঁটা অথবা শরীরচর্চা": "Physical Discipline — Calisthenics or Outdoor Run",
-          "সান্ধ্যকালীন হিসেব-নিকেশ ও আত্মশুদ্ধি": "Evening Murakaba, Accountability & Soul Alignment",
-        };
-        const sanitized = parsed.map((bp) => ({
-          ...bp,
-          title: LEGACY_MAP[bp.title] || bp.title,
-        }));
-        setBlueprint(sanitized);
-        localStorage.setItem(MILESTONES_STORAGE_KEY_BLUEPRINT, JSON.stringify(sanitized));
-      } else {
-        localStorage.setItem(MILESTONES_STORAGE_KEY_BLUEPRINT, JSON.stringify(DEFAULT_DAILY_BLUEPRINT));
-      }
-    } catch (e) {
-      console.error(e);
+  // Read the saved routine from storage (also every time the routine window opens, so it never shows an old copy)
+  const readBlueprint = () => {
+    const r = readJSON<BlueprintSparkItem[]>(MILESTONES_STORAGE_KEY_BLUEPRINT, DEFAULT_DAILY_BLUEPRINT, isArray);
+    if (r.status === "corrupt") {
+      setBlueprintState("corrupt");
+      return null;
     }
+    const LEGACY_MAP: Record<string, string> = {
+      "ফজর সালাত, মাসনুন দুআ ও আত্মিক সূচনা": "Dawn Prayer, Sunnah Adhkar & Spiritual Grounding",
+      "কুরআন মুখস্থ ও পুনরাবৃত্তি (সবক ও রিভিশন)": "Quran Memorization — Sabaq Recitation & Precision Revision",
+      "সকালের প্রাতরাশ, গোসল ও ফ্রেশ হওয়া": "Morning Routine — Grooming, Shower & Wholesome Breakfast",
+      "ডিপ ওয়ার্ক পর্ব ১ — কোর সিস্টেম ও কোডিং": "Deep Work Block 1 — Architecture & Core Systems Craft",
+      "জোহর সালাত ও মধ্যাহ্ন বিরতি": "Dhuhr Prayer & Mindful Nourishment Break",
+      "ব্যায়াম, হাঁটা অথবা শরীরচর্চা": "Physical Discipline — Calisthenics or Outdoor Run",
+      "সান্ধ্যকালীন হিসেব-নিকেশ ও আত্মশুদ্ধি": "Evening Murakaba, Accountability & Soul Alignment",
+    };
+    const sanitized = r.value.map((bp) => ({ ...bp, title: LEGACY_MAP[bp.title] || bp.title }));
+    if (r.status === "missing" || sanitized.some((bp, i) => bp.title !== r.value[i].title)) {
+      writeJSON(MILESTONES_STORAGE_KEY_BLUEPRINT, sanitized);
+    }
+    setBlueprint(sanitized);
+    setBlueprintState("ready");
+    return sanitized;
+  };
+
+  useEffect(() => {
+    readBlueprint();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const openBlueprintModal = () => {
+    readBlueprint();
+    setIsBlueprintModalOpen(true);
+  };
+
   const handleSaveBlueprint = (updated: BlueprintSparkItem[]) => {
-    setBlueprint(updated);
-    try {
-      localStorage.setItem(MILESTONES_STORAGE_KEY_BLUEPRINT, JSON.stringify(updated));
-    } catch (e) {
-      console.error(e);
-    }
+    // Never save before the real routine has loaded, and never over a routine that could not be read
+    if (blueprintState !== "ready") return;
+    if (writeJSON(MILESTONES_STORAGE_KEY_BLUEPRINT, updated)) setBlueprint(updated);
   };
 
   // 1-Click Load Blueprint into Today's Tasks
   const handleLoadBlueprint = () => {
+    if (blueprintState === "corrupt") {
+      alert("Your saved routine couldn't be read, so nothing was loaded. A copy was kept aside.");
+      return;
+    }
+    if (blueprintState !== "ready") return;
     const existingTitles = new Set(tasks.map((t) => t.title.toLowerCase().trim()));
     const itemsToAdd = blueprint.filter(
       (bp) => !existingTitles.has(bp.title.toLowerCase().trim())
@@ -146,17 +159,18 @@ export function TodaySparksTab({
       return;
     }
 
-    itemsToAdd.forEach((bp) => {
-      onAddTask({
-        title: bp.title,
-        category: bp.category,
-        priority: bp.priority,
-        points: bp.points,
-        estimatedMinutes: bp.estimatedMinutes,
-        completed: false,
-        subtasks: [],
-      });
-    });
+    // All routine sparks go in with one save, so none of them is lost (A1)
+    const newTasks = itemsToAdd.map((bp) => ({
+      title: bp.title,
+      category: bp.category,
+      priority: bp.priority,
+      points: bp.points,
+      estimatedMinutes: bp.estimatedMinutes,
+      completed: false,
+      subtasks: [],
+    }));
+    if (onAddTasks) onAddTasks(newTasks);
+    else newTasks.forEach((t) => onAddTask(t));
 
     playMilestoneChime(true);
     confetti({
@@ -182,12 +196,7 @@ export function TodaySparksTab({
   });
 
   // Calculate today's points earned
-  const totalPointsEarned = tasks
-    .filter((t) => t.completed)
-    .reduce((acc, t) => {
-      const decay = getTaskDecayInfo(t);
-      return acc + (decay.effectivePoints || t.points || 0);
-    }, 0);
+  const totalPointsEarned = todaySparkStats(tasks, getTodayDateKey()).earned;
 
   const completedCount = tasks.filter((t) => t.completed).length;
   const pendingCount = tasks.length - completedCount;
@@ -345,7 +354,7 @@ export function TodaySparksTab({
                 task.completed ? "line-through text-slate-500" : "text-white"
               }`}
             >
-              {task.title}
+              <span data-no-translate>{task.title}</span>
             </p>
           </div>
 
@@ -703,7 +712,7 @@ export function TodaySparksTab({
               {/* Edit Blueprint Settings Button */}
               <button
                 type="button"
-                onClick={() => setIsBlueprintModalOpen(true)}
+                onClick={openBlueprintModal}
                 className="p-3 rounded-2xl bg-slate-900 border border-white/10 text-slate-400 hover:text-white hover:border-amber-400/40 transition"
                 title="Manage routine habits blueprint"
               >
@@ -825,7 +834,7 @@ export function TodaySparksTab({
               >
                 <option value="">-- Standalone spark (no sprint link) --</option>
                 {weeklyGoals.map((w) => (
-                  <option key={w.id} value={w.id}>
+                  <option data-no-translate key={w.id} value={w.id}>
                     [{CATEGORY_MAP[w.category]?.label || w.category}] {w.title}
                   </option>
                 ))}
@@ -962,12 +971,16 @@ export function TodaySparksTab({
         />
       )}
 
-      <ManageBlueprintModal
-        isOpen={isBlueprintModalOpen}
-        onClose={() => setIsBlueprintModalOpen(false)}
-        blueprint={blueprint}
-        onSaveBlueprint={handleSaveBlueprint}
-      />
+      {/* Mounted fresh on every open, so it always starts from the saved routine (A4) */}
+      {isBlueprintModalOpen && (
+        <ManageBlueprintModal
+          isOpen
+          onClose={() => setIsBlueprintModalOpen(false)}
+          blueprint={blueprint}
+          onSaveBlueprint={handleSaveBlueprint}
+          status={blueprintState}
+        />
+      )}
     </div>
   );
 }

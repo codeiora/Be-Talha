@@ -129,13 +129,14 @@ export function SecretGate({ onUnlock }: SecretGateProps) {
                 <KeyRound className="w-4 h-4 text-cyan-400/70" />
               </span>
               <input
-                type="text"
+                type="password"
+                autoComplete="off"
                 value={passkey}
                 onChange={(e) => {
                   setPasskey(e.target.value);
                   if (error) setError(false);
                 }}
-                placeholder="Enter secret passkey (e.g. shuktara)..."
+                placeholder="Enter secret passkey..."
                 autoFocus
                 className="w-full py-3.5 pl-3 pr-12 text-sm bg-transparent text-slate-100 placeholder:text-slate-500 focus:outline-none tracking-wider text-center"
               />
@@ -159,7 +160,7 @@ export function SecretGate({ onUnlock }: SecretGateProps) {
                   exit={{ opacity: 0 }}
                   className="text-xs text-rose-400 tracking-wide"
                 >
-                  Incorrect passkey. Call upon Shuktara...
+                  Incorrect passkey. Try again...
                 </motion.p>
               )}
               {isSuccess && (
@@ -173,9 +174,7 @@ export function SecretGate({ onUnlock }: SecretGateProps) {
                 </motion.p>
               )}
               {!error && !isSuccess && (
-                <p className="text-[11px] text-slate-500 tracking-wider">
-                  Hint: <span className="text-slate-400 italic">shuktara</span> or birthdate (<span className="text-slate-400 italic">2810</span>)
-                </p>
+                <p className="text-[11px] text-slate-500 tracking-wider">The gate opens only for the one who knows the word.</p>
               )}
             </AnimatePresence>
           </div>

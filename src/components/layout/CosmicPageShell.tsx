@@ -40,7 +40,7 @@ export function CosmicPageShell({
   bengaliTitle,
   activeModule,
   children,
-  requireUnlock = false,
+  requireUnlock = true, // every module page needs the gate (B2)
 }: CosmicPageShellProps) {
   const router = useRouter();
   const [isUnlocked, setIsUnlocked] = useState<boolean | null>(null);

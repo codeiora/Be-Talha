@@ -24,7 +24,7 @@ export interface YearlyGoalInput {
 interface YearlyHorizonTabProps {
   yearlyGoals: YearlyHorizonGoal[];
   monthlyOrbits?: MonthlyOrbitGoal[];
-  onAddYearly?: (data: YearlyGoalInput) => void;
+  onAddYearly?: (data: YearlyGoalInput, year?: number) => void;
   onUpdateYearly?: (id: string, data: YearlyGoalInput) => void;
   onDeleteYearly?: (id: string) => void;
 }
@@ -53,7 +53,7 @@ const EMPTY_FORM: FormState = {
 };
 
 export function YearlyHorizonTab({
-  yearlyGoals,
+  yearlyGoals: allYearlyGoals,
   monthlyOrbits = [],
   onAddYearly,
   onUpdateYearly,
@@ -74,7 +74,14 @@ export function YearlyHorizonTab({
   }, [formMode]);
 
   // Orbits that can be linked: not released in a month-end review
-  const linkableOrbits = monthlyOrbits.filter((o) => o.reviewStatus !== "released");
+  // Each year's pillars are shown under that year (E9)
+  const thisYear = new Date().getFullYear();
+  const years = Array.from(new Set([thisYear, ...allYearlyGoals.map((g) => g.year ?? thisYear)])).sort();
+  const [viewYear, setViewYear] = useState(thisYear);
+  const yearlyGoals = allYearlyGoals.filter((g) => (g.year ?? thisYear) === viewYear);
+
+  // Orbits that can be linked: not released in a month-end review, and not the old half of a carried orbit (E9)
+  const linkableOrbits = monthlyOrbits.filter((o) => o.reviewStatus !== "released" && o.reviewStatus !== "carried");
 
   const selectedGoal = yearlyGoals.find((g) => g.id === selectedId) || null;
   const linkedMoonsFor = (id: string) => linkableOrbits.filter((o) => o.linkedYearlyGoalId === id);
@@ -115,7 +122,7 @@ export function YearlyHorizonTab({
       completed: form.completed,
       linkedOrbitIds: form.linkedOrbitIds,
     };
-    if (formMode === "add") onAddYearly?.(data);
+    if (formMode === "add") onAddYearly?.(data, viewYear);
     else onUpdateYearly?.(formMode, data);
     setConfirmDeleteId(null);
     closeForm();
@@ -227,7 +234,7 @@ export function YearlyHorizonTab({
                   }`}
                 >
                   {on ? <Check className="w-3 h-3" /> : <Orbit className="w-3 h-3" />}
-                  <span className="max-w-[220px] truncate">{o.title}</span>
+                  <span className="max-w-[220px] truncate"><span data-no-translate>{o.title}</span></span>
                 </button>
               );
             })}
@@ -290,7 +297,31 @@ export function YearlyHorizonTab({
               <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-medium tracking-wide bg-violet-500/10 text-violet-300 border border-violet-400/30">
                 CELESTIAL HORIZON
               </span>
-              <span className="text-xs font-mono text-slate-400">The {new Date().getFullYear()} Horizon</span>
+              <span className="text-xs font-mono text-slate-400 flex items-center gap-1">
+                {years.length > 1 && (
+                  <button
+                    type="button"
+                    aria-label="Previous year"
+                    disabled={viewYear <= years[0]}
+                    onClick={() => { setViewYear((y) => y - 1); setSelectedId(null); }}
+                    className="px-1 rounded hover:text-white disabled:opacity-25"
+                  >
+                    ‹
+                  </button>
+                )}
+                <span>{`The ${viewYear} Horizon`}</span>
+                {years.length > 1 && (
+                  <button
+                    type="button"
+                    aria-label="Next year"
+                    disabled={viewYear >= Math.max(thisYear, years[years.length - 1])}
+                    onClick={() => { setViewYear((y) => y + 1); setSelectedId(null); }}
+                    className="px-1 rounded hover:text-white disabled:opacity-25"
+                  >
+                    ›
+                  </button>
+                )}
+              </span>
             </div>
             <h2 className="text-xl sm:text-2xl font-bold font-heading text-white flex items-center gap-2">
               Yearly Horizons &amp; Life Pillars
@@ -497,7 +528,7 @@ function PlanetSystem({
               const p = Math.max(0, Math.min(100, m.progress || 0)) / 100;
               return (
                 <g key={m.id}>
-                  <title>{m.title}</title>
+                  <title data-no-translate>{m.title}</title>
                   {done && <circle cx={x} cy={y} r="11" fill={GOLD} opacity="0.18" />}
                   <circle
                     cx={x}
@@ -521,7 +552,7 @@ function PlanetSystem({
             info.completed ? "text-amber-200" : "text-slate-100 group-hover:text-violet-100"
           }`}
         >
-          {goal.title}
+          <span data-no-translate>{goal.title}</span>
         </div>
         <div className={`mt-0.5 text-[11px] font-mono ${info.completed ? "text-amber-300" : "text-slate-400"}`}>
           {info.progress}%
@@ -581,7 +612,7 @@ function PlanetDetails({
               </span>
             )}
           </div>
-          <h3 className="text-lg sm:text-xl font-semibold text-white leading-snug">{goal.title}</h3>
+          <h3 className="text-lg sm:text-xl font-semibold text-white leading-snug"><span data-no-translate>{goal.title}</span></h3>
           {goal.vision && <p className="text-sm text-slate-400 leading-relaxed">{goal.vision}</p>}
         </div>
         <button
@@ -622,7 +653,7 @@ function PlanetDetails({
                 ) : (
                   <CircleDot className="w-3.5 h-3.5 text-slate-500 flex-shrink-0" />
                 )}
-                <span className={`flex-1 min-w-0 text-xs sm:text-sm truncate ${done ? "text-amber-100" : "text-slate-200"}`}>{m.title}</span>
+                <span className={`flex-1 min-w-0 text-xs sm:text-sm truncate ${done ? "text-amber-100" : "text-slate-200"}`}><span data-no-translate>{m.title}</span></span>
                 <span className={`text-[11px] font-mono ${done ? "text-amber-300" : "text-slate-400"}`}>{p}%</span>
               </div>
             );

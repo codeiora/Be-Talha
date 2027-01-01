@@ -1,3 +1,5 @@
+import { readJSON, writeJSON, isArray } from "@/lib/safeStorage";
+import { localDateKey } from "@/hooks/useTodayKey";
 import {
   HifzSurahProgress,
   SabaqDailyRoutine,
@@ -11,6 +13,10 @@ import {
 } from "@/types/hifz";
 import { QURAN_SURAHS, DEFAULT_MUTASHABIHAT_ITEMS } from "./quranData";
 
+/** One rule for Sabqi everywhere: a newly memorized portion is revised daily for this many days, then moves to Amukhta (D2) */
+export const SABQI_DAYS = 10;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 const STORAGE_KEYS = {
   PROGRESS: "be_talha_hifz_progress_v1",
   ROUTINE: "be_talha_hifz_routine_v1",
@@ -19,6 +25,7 @@ const STORAGE_KEYS = {
   SETTINGS: "be_talha_hifz_settings_v1",
   SABQI: "be_talha_hifz_sabqi_items_v1",
   AMUKHTA_STREAK: "be_talha_hifz_amukhta_streak_v1",
+  TAKRAR: "be_talha_hifz_takrar_v1",
 };
 
 export const DEFAULT_HIFZ_SETTINGS: HifzUserSettings = {
@@ -102,7 +109,7 @@ function getInitialProgress(): HifzSurahProgress[] {
       luminosityScore: score,
       daysSinceRevision: daysElapsed,
       difficultyRating: seed.diff,
-      sabqiUntil: seed.daysAgo < 7 ? now + (7 - seed.daysAgo) * msInDay : undefined,
+      sabqiUntil: seed.daysAgo < SABQI_DAYS ? now + (SABQI_DAYS - seed.daysAgo) * msInDay : undefined,
     };
   });
 }
@@ -140,13 +147,13 @@ const DEFAULT_REFLECTIONS: AyahReflectionNote[] = [
 export function loadHifzProgress(): HifzSurahProgress[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.PROGRESS);
-    if (!raw) {
+    const r = readJSON<HifzSurahProgress[]>(STORAGE_KEYS.PROGRESS, [], isArray);
+    if (r.status === "missing") {
       const initial = getInitialProgress();
-      localStorage.setItem(STORAGE_KEYS.PROGRESS, JSON.stringify(initial));
+      writeJSON(STORAGE_KEYS.PROGRESS, initial);
       return initial;
     }
-    const parsed: HifzSurahProgress[] = JSON.parse(raw);
+    const parsed: HifzSurahProgress[] = r.value;
     // Recalculate dynamic decay on each load
     return parsed.map((item) => {
       const isMem = item.isFullyMemorized || item.memorizedAyahs.length > 0;
@@ -171,7 +178,7 @@ export function loadHifzProgress(): HifzSurahProgress[] {
 export function saveHifzProgress(progress: HifzSurahProgress[]): void {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(STORAGE_KEYS.PROGRESS, JSON.stringify(progress));
+    writeJSON(STORAGE_KEYS.PROGRESS, progress);
   } catch (err) {
     console.error("Error saving Hifz progress:", err);
   }
@@ -218,7 +225,7 @@ export function recordSurahRevision(surahNumber: number): HifzSurahProgress[] {
  * Load & Save Amukhta Revision Streak
  */
 export function loadAmukhtaStreak(): AmukhtaStreakData {
-  const today = new Date().toISOString().split("T")[0];
+  const today = localDateKey();
   const defaultStreak: AmukhtaStreakData = {
     currentStreak: 3,
     bestStreak: 7,
@@ -231,7 +238,7 @@ export function loadAmukhtaStreak(): AmukhtaStreakData {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.AMUKHTA_STREAK);
     if (!raw) {
-      localStorage.setItem(STORAGE_KEYS.AMUKHTA_STREAK, JSON.stringify(defaultStreak));
+      writeJSON(STORAGE_KEYS.AMUKHTA_STREAK, defaultStreak);
       return defaultStreak;
     }
     return JSON.parse(raw);
@@ -244,7 +251,7 @@ export function loadAmukhtaStreak(): AmukhtaStreakData {
 export function saveAmukhtaStreak(streak: AmukhtaStreakData): void {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(STORAGE_KEYS.AMUKHTA_STREAK, JSON.stringify(streak));
+    writeJSON(STORAGE_KEYS.AMUKHTA_STREAK, streak);
   } catch (err) {
     console.error("Error saving Amukhta streak:", err);
   }
@@ -259,14 +266,14 @@ export function recordAmukhtaRevision(surahNumber: number): {
 } {
   const progressList = recordSurahRevision(surahNumber);
   const streak = loadAmukhtaStreak();
-  const today = new Date().toISOString().split("T")[0];
+  const today = localDateKey();
 
   if (streak.lastRevisionDate === today) {
     streak.totalRevisionsCount += 1;
   } else {
     const d = new Date();
     d.setDate(d.getDate() - 1);
-    const yesterday = d.toISOString().split("T")[0];
+    const yesterday = localDateKey(d);
 
     if (streak.lastRevisionDate === yesterday) {
       streak.currentStreak += 1;
@@ -303,16 +310,19 @@ export function toggleAyahMemorized(
       : [...item.memorizedAyahs, ayahNumber].sort((a, b) => a - b);
     
     const isFully = newAyahs.length === total;
-    current[idx] = {
-      ...item,
-      memorizedAyahs: newAyahs,
-      isFullyMemorized: isFully,
-      lastRevisedAt: now,
-      luminosityState: "radiant",
-      luminosityScore: 100,
-      daysSinceRevision: 0,
-      sabqiUntil: now + 7 * 24 * 60 * 60 * 1000,
-    };
+    // Unticking an ayah is not a revision, so the surah's revision date and glow stay as they were (D3)
+    current[idx] = exists
+      ? { ...item, memorizedAyahs: newAyahs, isFullyMemorized: isFully }
+      : {
+          ...item,
+          memorizedAyahs: newAyahs,
+          isFullyMemorized: isFully,
+          lastRevisedAt: now,
+          luminosityState: "radiant",
+          luminosityScore: 100,
+          daysSinceRevision: 0,
+          sabqiUntil: now + SABQI_DAYS * DAY_MS,
+        };
   } else {
     current.push({
       surahNumber,
@@ -323,7 +333,7 @@ export function toggleAyahMemorized(
       luminosityScore: 100,
       daysSinceRevision: 0,
       difficultyRating: 1,
-      sabqiUntil: now + 7 * 24 * 60 * 60 * 1000,
+      sabqiUntil: now + SABQI_DAYS * DAY_MS,
     });
   }
 
@@ -335,7 +345,7 @@ export function toggleAyahMemorized(
  * Load & Save Daily Routine (Sabaq, Sabqi, Amukhta)
  */
 export function loadDailyRoutine(): SabaqDailyRoutine {
-  const today = new Date().toISOString().split("T")[0];
+  const today = localDateKey();
   const defaultRoutine: SabaqDailyRoutine = {
     date: today,
     sabaqSurah: 67, // Default to Al-Mulk
@@ -369,7 +379,7 @@ export function loadDailyRoutine(): SabaqDailyRoutine {
 export function saveDailyRoutine(routine: SabaqDailyRoutine): void {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(STORAGE_KEYS.ROUTINE, JSON.stringify(routine));
+    writeJSON(STORAGE_KEYS.ROUTINE, routine);
   } catch (err) {
     console.error("Error saving daily routine:", err);
   }
@@ -383,7 +393,7 @@ export function loadMutashabihat(): MutashabihatItem[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.MUTASHABIHAT);
     if (!raw) {
-      localStorage.setItem(STORAGE_KEYS.MUTASHABIHAT, JSON.stringify(DEFAULT_MUTASHABIHAT_ITEMS));
+      writeJSON(STORAGE_KEYS.MUTASHABIHAT, DEFAULT_MUTASHABIHAT_ITEMS);
       return DEFAULT_MUTASHABIHAT_ITEMS;
     }
     return JSON.parse(raw);
@@ -396,7 +406,7 @@ export function loadMutashabihat(): MutashabihatItem[] {
 export function saveMutashabihat(items: MutashabihatItem[]): void {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(STORAGE_KEYS.MUTASHABIHAT, JSON.stringify(items));
+    writeJSON(STORAGE_KEYS.MUTASHABIHAT, items);
   } catch (err) {
     console.error("Error saving mutashabihat:", err);
   }
@@ -410,7 +420,7 @@ export function loadReflections(): AyahReflectionNote[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.REFLECTIONS);
     if (!raw) {
-      localStorage.setItem(STORAGE_KEYS.REFLECTIONS, JSON.stringify(DEFAULT_REFLECTIONS));
+      writeJSON(STORAGE_KEYS.REFLECTIONS, DEFAULT_REFLECTIONS);
       return DEFAULT_REFLECTIONS;
     }
     return JSON.parse(raw);
@@ -423,7 +433,7 @@ export function loadReflections(): AyahReflectionNote[] {
 export function saveReflections(notes: AyahReflectionNote[]): void {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(STORAGE_KEYS.REFLECTIONS, JSON.stringify(notes));
+    writeJSON(STORAGE_KEYS.REFLECTIONS, notes);
   } catch (err) {
     console.error("Error saving reflections:", err);
   }
@@ -447,7 +457,7 @@ export function loadHifzSettings(): HifzUserSettings {
 export function saveHifzSettings(settings: HifzUserSettings): void {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+    writeJSON(STORAGE_KEYS.SETTINGS, settings);
   } catch (err) {
     console.error("Error saving settings:", err);
   }
@@ -519,7 +529,7 @@ export function getInitialSabqiItems(): SabqiItem[] {
       surahNumber: 1,
       ayahStart: 1,
       ayahEnd: 7,
-      completedAt: now - 12 * dayMs,
+      completedAt: now - 8 * dayMs,
       lastRevisedAt: now - 2 * dayMs,
       confidenceRating: "smooth",
       confidenceRatedAt: now - 2 * dayMs,
@@ -529,18 +539,22 @@ export function getInitialSabqiItems(): SabqiItem[] {
 
 export function loadSabqiItems(): SabqiItem[] {
   if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.SABQI);
-    if (!raw) {
+  {
+    const r = readJSON<SabqiItem[]>(STORAGE_KEYS.SABQI, [], isArray);
+    // First visit only: sample items. An empty list the user made by deleting stays empty (A5)
+    if (r.status === "missing") {
       const initial = getInitialSabqiItems();
-      localStorage.setItem(STORAGE_KEYS.SABQI, JSON.stringify(initial));
+      writeJSON(STORAGE_KEYS.SABQI, initial);
       return initial;
     }
-    const parsed: SabqiItem[] = JSON.parse(raw);
-    if (!Array.isArray(parsed) || parsed.length === 0) {
-      const initial = getInitialSabqiItems();
-      localStorage.setItem(STORAGE_KEYS.SABQI, JSON.stringify(initial));
-      return initial;
+    if (r.status === "corrupt") return [];
+    let parsed = r.value;
+    // Portions older than the Sabqi window move to Amukhta by themselves (D2)
+    const due = parsed.filter((i) => Date.now() - (i.completedAt || 0) > SABQI_DAYS * DAY_MS);
+    if (due.length > 0) {
+      parsed = parsed.filter((i) => !due.includes(i));
+      writeJSON(STORAGE_KEYS.SABQI, parsed);
+      graduateToAmukhta(due);
     }
     // Migrate any legacy Bengali sample notes to English
     return parsed.map((item) => {
@@ -555,16 +569,13 @@ export function loadSabqiItems(): SabqiItem[] {
       }
       return item;
     });
-  } catch (err) {
-    console.error("Error loading Sabqi items:", err);
-    return getInitialSabqiItems();
   }
 }
 
 export function saveSabqiItems(items: SabqiItem[]): void {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(STORAGE_KEYS.SABQI, JSON.stringify(items));
+    writeJSON(STORAGE_KEYS.SABQI, items);
   } catch (err) {
     console.error("Error saving Sabqi items:", err);
   }
@@ -645,9 +656,85 @@ export function updateSabqiRating(id: string, rating: SabqiConfidenceRating): Sa
   return current;
 }
 
+/**
+ * Moves a Sabqi portion to Amukhta: it leaves the daily Sabqi queue, its ayahs stay memorized,
+ * and its surah is no longer held in Sabqi, so Amukhta's long-term revision takes it over (D2).
+ */
+export function graduateSabqiItem(id: string): SabqiItem[] {
+  const current = loadSabqiItems();
+  const item = current.find((i) => i.id === id);
+  const filtered = current.filter((i) => i.id !== id);
+  saveSabqiItems(filtered);
+  if (item) graduateToAmukhta([item]);
+  return filtered;
+}
+
+function graduateToAmukhta(items: SabqiItem[]) {
+  try {
+    const progress = loadHifzProgress();
+    let changed = false;
+    items.forEach((item) => {
+      const range: number[] = [];
+      for (let a = item.ayahStart; a <= item.ayahEnd; a++) range.push(a);
+      const idx = progress.findIndex((p) => p.surahNumber === item.surahNumber);
+      if (idx !== -1) {
+        const merged = Array.from(new Set([...progress[idx].memorizedAyahs, ...range])).sort((a, b) => a - b);
+        progress[idx] = { ...progress[idx], memorizedAyahs: merged, sabqiUntil: undefined };
+      } else {
+        progress.push({
+          surahNumber: item.surahNumber,
+          memorizedAyahs: range,
+          isFullyMemorized: false,
+          lastRevisedAt: item.lastRevisedAt || item.completedAt,
+          luminosityState: "radiant",
+          luminosityScore: 100,
+          daysSinceRevision: 0,
+          difficultyRating: 1,
+        });
+      }
+      changed = true;
+    });
+    if (changed) saveHifzProgress(progress);
+  } catch {
+    /* non-critical */
+  }
+}
+
 export function deleteSabqiItem(id: string): SabqiItem[] {
   const current = loadSabqiItems();
   const filtered = current.filter((item) => item.id !== id);
   saveSabqiItems(filtered);
   return filtered;
+}
+
+// ---- Takrar counts (D6): saved per surah and ayah ----
+export interface TakrarEntry {
+  count: number;
+  target: number;
+  updatedAt: number;
+}
+export interface TakrarStore {
+  last?: { surah: number; ayah: number };
+  entries: Record<string, TakrarEntry>; // key "surah:ayah"
+}
+
+export function loadTakrar(): TakrarStore {
+  if (typeof window === "undefined") return { entries: {} };
+  const r = readJSON<TakrarStore>(STORAGE_KEYS.TAKRAR, { entries: {} }, (v) => !!v && typeof v === "object" && typeof (v as TakrarStore).entries === "object");
+  return r.status === "ok" ? r.value : { entries: {} };
+}
+
+export function saveTakrar(store: TakrarStore): void {
+  writeJSON(STORAGE_KEYS.TAKRAR, store);
+}
+
+/** Adds repetitions for one ayah (used by the Takrar Studio and by Zen mode). */
+export function addTakrar(surah: number, ayah: number, by = 1, target?: number): TakrarStore {
+  const store = loadTakrar();
+  const key = `${surah}:${ayah}`;
+  const prev = store.entries[key] ?? { count: 0, target: target ?? 20, updatedAt: 0 };
+  store.entries[key] = { count: Math.max(0, prev.count + by), target: target ?? prev.target, updatedAt: Date.now() };
+  store.last = { surah, ayah };
+  saveTakrar(store);
+  return store;
 }

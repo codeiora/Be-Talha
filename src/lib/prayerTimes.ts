@@ -6,6 +6,7 @@
  * part of the app that shows prayer times reads them through usePrayerSettings().
  */
 
+import { writeJSON } from "@/lib/safeStorage";
 import { useEffect, useState } from "react";
 import {
   CalculationMethod,
@@ -207,6 +208,8 @@ export interface PrayerSettings {
   tz: string;
   method: MethodId;
   asr: AsrSchool;
+  /** When a device location was taken (only for placeId "device") */
+  locatedAt?: number;
 }
 
 export const DEFAULT_PRAYER_SETTINGS: PrayerSettings = {
@@ -223,23 +226,63 @@ export const DEFAULT_PRAYER_SETTINGS: PrayerSettings = {
 export const PRAYER_SETTINGS_KEY = "betalha-prayer-settings-v1";
 const CHANGE_EVENT = "betalha-prayer-settings-change";
 
+function isValidTimeZone(tz: unknown): tz is string {
+  if (typeof tz !== "string" || !tz) return false;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Checks saved settings field by field; anything broken falls back to a safe default instead of crashing (C7). */
+export function sanitizePrayerSettings(raw: unknown): PrayerSettings {
+  if (!raw || typeof raw !== "object") return DEFAULT_PRAYER_SETTINGS;
+  const r = raw as Partial<PrayerSettings>;
+  const okLat = typeof r.lat === "number" && Number.isFinite(r.lat) && r.lat >= -90 && r.lat <= 90;
+  const okLng = typeof r.lng === "number" && Number.isFinite(r.lng) && r.lng >= -180 && r.lng <= 180;
+  if (!okLat || !okLng) return DEFAULT_PRAYER_SETTINGS;
+  const method = METHODS.some((m) => m.id === r.method) ? (r.method as MethodId) : DEFAULT_PRAYER_SETTINGS.method;
+  const asr: AsrSchool = r.asr === "shafi" ? "shafi" : "hanafi";
+  const tz = isValidTimeZone(r.tz) ? r.tz : DEFAULT_PRAYER_SETTINGS.tz;
+  const placeId = typeof r.placeId === "string" ? r.placeId : "device";
+  // A device location is kept to about 1 km only (C6)
+  const round = (n: number) => (placeId === "device" ? Math.round(n * 100) / 100 : n);
+  return {
+    placeId,
+    name: typeof r.name === "string" && r.name ? r.name : "Saved location",
+    nameBn: typeof r.nameBn === "string" && r.nameBn ? r.nameBn : "সেভ করা জায়গা",
+    lat: round(r.lat as number),
+    lng: round(r.lng as number),
+    tz,
+    method,
+    asr,
+    locatedAt: typeof r.locatedAt === "number" ? r.locatedAt : undefined,
+  };
+}
+
 export function loadPrayerSettings(): PrayerSettings {
   if (typeof window === "undefined") return DEFAULT_PRAYER_SETTINGS;
   try {
     const raw = localStorage.getItem(PRAYER_SETTINGS_KEY);
     if (!raw) return DEFAULT_PRAYER_SETTINGS;
-    const parsed = JSON.parse(raw);
-    if (typeof parsed?.lat !== "number" || typeof parsed?.lng !== "number") return DEFAULT_PRAYER_SETTINGS;
-    return { ...DEFAULT_PRAYER_SETTINGS, ...parsed };
+    const clean = sanitizePrayerSettings(JSON.parse(raw));
+    // Older saves could hold an exact position: store the rounded one instead
+    if (JSON.stringify(clean) !== raw && clean.placeId === "device") writeJSON(PRAYER_SETTINGS_KEY, clean);
+    return clean;
   } catch {
     return DEFAULT_PRAYER_SETTINGS;
   }
 }
 
+/** Forget a saved device location and go back to the default city. */
+export function clearDeviceLocation(prev: PrayerSettings): PrayerSettings {
+  return { ...DEFAULT_PRAYER_SETTINGS, method: prev.method, asr: prev.asr };
+}
+
 export function savePrayerSettings(s: PrayerSettings) {
-  try {
-    localStorage.setItem(PRAYER_SETTINGS_KEY, JSON.stringify(s));
-  } catch {}
+  writeJSON(PRAYER_SETTINGS_KEY, s);
   try {
     window.dispatchEvent(new CustomEvent(CHANGE_EVENT));
   } catch {}
@@ -333,10 +376,38 @@ function timesFor(s: PrayerSettings, y: number, m: number, d: number) {
   return new PrayerTimes(coords, new Date(y, m - 1, d, 12), params(s, coords));
 }
 
+function isGood(t: PrayerTimes) {
+  return [t.fajr, t.sunrise, t.dhuhr, t.asr, t.maghrib, t.isha].every((x) => x instanceof Date && !isNaN(x.getTime()));
+}
+
 /** Prayer times for the place's current local date. */
 export function getDayTimes(s: PrayerSettings, at: Date = new Date()): DayTimes {
-  const [y, m, d] = ymdInZone(at, s.tz);
-  const t = timesFor(s, y, m, d);
+  let safe = sanitizePrayerSettings(s);
+  let ymd: [number, number, number];
+  try {
+    ymd = ymdInZone(at, safe.tz);
+  } catch {
+    safe = DEFAULT_PRAYER_SETTINGS;
+    ymd = ymdInZone(at, safe.tz);
+  }
+  return getDayTimesForDate(safe, ymd[0], ymd[1], ymd[2]);
+}
+
+/**
+ * Prayer times at the chosen place for one calendar date (y, m 1-12, d).
+ * The daily tracker uses the device's date here, so its record and its times are for the same day (C5).
+ */
+export function getDayTimesForDate(s: PrayerSettings, y: number, m: number, d: number): DayTimes {
+  let safe = sanitizePrayerSettings(s);
+  let t: PrayerTimes;
+  try {
+    t = timesFor(safe, y, m, d);
+    if (!isGood(t)) throw new Error("bad times");
+  } catch {
+    safe = DEFAULT_PRAYER_SETTINGS;
+    t = timesFor(safe, y, m, d);
+  }
+  s = safe;
   const tomorrow = new Date(Date.UTC(y, m - 1, d + 1));
   const next = timesFor(s, tomorrow.getUTCFullYear(), tomorrow.getUTCMonth() + 1, tomorrow.getUTCDate());
   const minutes = (n: number) => n * 60000;
@@ -367,25 +438,29 @@ export function getWaqtWindows(t: DayTimes): Record<WaqtId, [Date, Date]> {
   };
 }
 
-/** The waqt that has most recently begun (Isha before Fajr counts as last night's Isha). */
-export function getActiveWaqt(t: DayTimes, now: Date = new Date()): WaqtId {
+/**
+ * The waqt whose window contains `now`, or null in the gaps between windows
+ * (sunrise until Ishraq, and the few minutes of zawal before Zuhr) — those are not any prayer's time (C8).
+ * Before Fajr, last night's Isha is still running.
+ */
+export function getActiveWaqt(t: DayTimes, now: Date = new Date()): WaqtId | null {
   const order: WaqtId[] = ["fajr", "ishraq", "dhuhr", "asr", "maghrib", "isha"];
   const w = getWaqtWindows(t);
-  let active: WaqtId = "isha";
-  for (const id of order) if (now.getTime() >= w[id][0].getTime()) active = id;
-  return active;
+  const n = now.getTime();
+  if (n < w.fajr[0].getTime()) return "isha";
+  for (const id of order) if (n >= w[id][0].getTime() && n < w[id][1].getTime()) return id;
+  return null;
 }
 
-/** "04:30" style time in the place's time zone (12-hour clock, like the rest of the app). */
-export function formatClock(at: Date, tz: string, withPeriod = false): string {
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone: tz,
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  })
-    .format(at)
-    .replace(withPeriod ? /$^/ : /\s?[AP]M$/i, "");
+/** "4:30 AM" style time in the place's time zone. Always shows AM/PM so a range is never ambiguous (C8). */
+export function formatClock(at: Date, tz: string): string {
+  const fmt = (zone: string) =>
+    new Intl.DateTimeFormat("en-US", { timeZone: zone, hour: "numeric", minute: "2-digit", hour12: true }).format(at);
+  try {
+    return fmt(tz);
+  } catch {
+    return fmt(DEFAULT_PRAYER_SETTINGS.tz);
+  }
 }
 
 export function formatRange(a: Date, b: Date, tz: string): string {

@@ -173,7 +173,7 @@ export function CrucibleSection() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
             <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
               <Lock className="w-3 h-3 text-slate-500" />
-              <span>Your private reflections are encrypted locally in your browser.</span>
+              <span>Your reflections are saved only in this browser, as plain text. They are not encrypted, so anyone using this browser can read them.</span>
             </div>
 
             <button
@@ -244,7 +244,7 @@ export function CrucibleSection() {
                           {entry.date}
                         </span>
                         <p className="text-slate-300 font-bengali text-sm leading-relaxed whitespace-pre-wrap">
-                          {entry.text}
+                          <span data-no-translate>{entry.text}</span>
                         </p>
                       </div>
 

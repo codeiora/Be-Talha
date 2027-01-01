@@ -179,7 +179,7 @@ export function PillarsHubCards({
 
               {/* Description */}
               <p className="text-xs font-subheading text-slate-300/90 leading-relaxed mb-5">
-                The short-term memory bridge. Daily revision of portions memorized in the last 7 to 10 days to solidify retention before it decays.
+                The short-term memory bridge. Daily revision of portions memorized in the last 10 days to solidify retention before it decays. After 10 days a portion moves to Amukhta.
               </p>
             </div>
 
@@ -187,7 +187,7 @@ export function PillarsHubCards({
             <div className="pt-4 border-t border-white/10 space-y-3">
               <div className="flex items-center justify-between text-xs font-badge">
                 <span className="text-slate-400">Retention Window</span>
-                <span className="text-cyan-300 font-medium">Last 7–10 Days / Current Juz</span>
+                <span className="text-cyan-300 font-medium">Last 10 Days / Current Juz</span>
               </div>
               <div className="flex items-center justify-between pt-1 text-xs font-badge text-cyan-300 group-hover:text-cyan-200">
                 <span>Enter Sabqi Orbit</span>

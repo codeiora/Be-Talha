@@ -35,8 +35,22 @@ import {
 import { getTodayDateKey } from "@/lib/milestoneData";
 
 interface DailyNotesTabProps {
-  note: DailyNoteEntry;
+  note: DailyNoteEntry; // the note of the day being viewed
   onSaveNote: (updated: DailyNoteEntry) => void;
+  todayKey?: string;
+  noteDates?: string[]; // days that have a saved note
+  onChangeDate?: (dateKey: string) => void;
+}
+
+function shiftDateKey(key: string, days: number): string {
+  const [y, m, d] = key.split("-").map(Number);
+  const dt = new Date(y, m - 1, d + days);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+}
+
+function prettyDate(key: string): string {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 }
 
 // 5 Curated Divine Quranic Anchors for rapid selection or inspiration
@@ -68,7 +82,10 @@ const DIVINE_AYAH_PRESETS = [
   },
 ];
 
-export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
+export function DailyNotesTab({ note, onSaveNote, todayKey = getTodayDateKey(), noteDates = [], onChangeDate }: DailyNotesTabProps) {
+  // Every save stays on this note's own date, so another day's entry is never written over (A3)
+  const noteDateKey = note.dateKey || todayKey;
+  const isToday = noteDateKey === todayKey;
   // Default to 'all' so both columns are always balanced and visible with zero blank space
   const [activePhase, setActivePhase] = useState<"all" | "morning" | "evening">("all");
 
@@ -132,22 +149,20 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
     setTomorrowsOrbit(note.tomorrowsOrbit || "");
     setAyahReminder(note.ayahReminder || DIVINE_AYAH_PRESETS[0].text);
     setAyahSource(note.ayahSource || DIVINE_AYAH_PRESETS[0].source);
-    if (note.shukrParticles && note.shukrParticles.length > 0) {
+    // An empty list is a real state too (the last particle was deleted), so it is synced as well
+    if (Array.isArray(note.shukrParticles)) {
       setShukrParticles(note.shukrParticles);
     }
   }, [note]);
 
-  // Master Save Handler
-  const handleSave = (customParticles?: ShukrParticleItem[]) => {
+  // The whole note as it stands on screen (unsaved text included), with any changes on top.
+  // Quick buttons use this too, so a tap never drops text that wasn't saved yet (A3)
+  const buildNote = (overrides: Partial<DailyNoteEntry> = {}, customParticles?: ShukrParticleItem[]): DailyNoteEntry => {
     const particles = customParticles || shukrParticles;
-    const combinedShukr =
-      particles.length > 0
-        ? particles.map((p) => p.text).join(" • ")
-        : note.shukr || "";
-
-    const updated: DailyNoteEntry = {
+    return {
       ...note,
-      dateKey: getTodayDateKey(),
+      id: note.id || `note-${noteDateKey}`,
+      dateKey: noteDateKey,
       coreFocus,
       stateOfHeart,
       spiritualAnchor,
@@ -157,12 +172,17 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
       tomorrowsOrbit,
       ayahReminder,
       ayahSource,
-      shukr: combinedShukr,
+      // With no particles left the old text is not brought back (A3)
+      shukr: particles.map((p) => p.text).join(" • "),
       shukrParticles: particles,
       updatedAt: Date.now(),
+      ...overrides,
     };
+  };
 
-    onSaveNote(updated);
+  // Master Save Handler
+  const handleSave = (customParticles?: ShukrParticleItem[]) => {
+    onSaveNote(buildNote({}, customParticles));
     setIsSaved(true);
     setTimeout(() => setIsSaved(false), 2500);
   };
@@ -210,22 +230,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
   const handleSelectAyahPreset = (preset: (typeof DIVINE_AYAH_PRESETS)[0]) => {
     setAyahReminder(preset.text);
     setAyahSource(preset.source);
-    onSaveNote({
-      ...note,
-      dateKey: getTodayDateKey(),
-      coreFocus,
-      stateOfHeart,
-      spiritualAnchor,
-      realityCheckStatus,
-      realityCheckNotes,
-      theEclipse,
-      tomorrowsOrbit,
-      ayahReminder: preset.text,
-      ayahSource: preset.source,
-      shukr: shukrParticles.map((p) => p.text).join(" • "),
-      shukrParticles,
-      updatedAt: Date.now(),
-    });
+    onSaveNote(buildNote({ ayahReminder: preset.text, ayahSource: preset.source }));
   };
 
   // Reusable Component: Morning Intent Card
@@ -268,7 +273,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
             type="button"
             onClick={() => {
               setStateOfHeart("full_moon");
-              onSaveNote({ ...note, stateOfHeart: "full_moon" });
+              onSaveNote(buildNote({ stateOfHeart: "full_moon" }));
             }}
             className={`p-3 rounded-2xl border text-left transition flex flex-col items-center justify-center text-center gap-1.5 group ${
               stateOfHeart === "full_moon"
@@ -292,7 +297,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
             type="button"
             onClick={() => {
               setStateOfHeart("clear_sky");
-              onSaveNote({ ...note, stateOfHeart: "clear_sky" });
+              onSaveNote(buildNote({ stateOfHeart: "clear_sky" }));
             }}
             className={`p-3 rounded-2xl border text-left transition flex flex-col items-center justify-center text-center gap-1.5 group ${
               stateOfHeart === "clear_sky"
@@ -316,7 +321,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
             type="button"
             onClick={() => {
               setStateOfHeart("eclipse");
-              onSaveNote({ ...note, stateOfHeart: "eclipse" });
+              onSaveNote(buildNote({ stateOfHeart: "eclipse" }));
             }}
             className={`p-3 rounded-2xl border text-left transition flex flex-col items-center justify-center text-center gap-1.5 group ${
               stateOfHeart === "eclipse"
@@ -340,7 +345,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
             type="button"
             onClick={() => {
               setStateOfHeart("nebula");
-              onSaveNote({ ...note, stateOfHeart: "nebula" });
+              onSaveNote(buildNote({ stateOfHeart: "nebula" }));
             }}
             className={`p-3 rounded-2xl border text-left transition flex flex-col items-center justify-center text-center gap-1.5 group ${
               stateOfHeart === "nebula"
@@ -397,7 +402,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
               Part 2: Evening Muraqabah
             </h3>
             <p className="text-xs text-slate-400 font-subheading">
-              Look back on the day's deeds and work with honest self-review and self-purification.
+              Look back on the day&apos;s deeds and work with honest self-review and self-purification.
             </p>
           </div>
         </div>
@@ -424,7 +429,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
             type="button"
             onClick={() => {
               setRealityCheckStatus("achieved");
-              onSaveNote({ ...note, realityCheckStatus: "achieved" });
+              onSaveNote(buildNote({ realityCheckStatus: "achieved" }));
             }}
             className={`p-2.5 rounded-xl border text-center text-xs font-bold font-heading transition flex items-center justify-center gap-1.5 ${
               realityCheckStatus === "achieved"
@@ -439,7 +444,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
             type="button"
             onClick={() => {
               setRealityCheckStatus("partial");
-              onSaveNote({ ...note, realityCheckStatus: "partial" });
+              onSaveNote(buildNote({ realityCheckStatus: "partial" }));
             }}
             className={`p-2.5 rounded-xl border text-center text-xs font-bold font-heading transition flex items-center justify-center gap-1.5 ${
               realityCheckStatus === "partial"
@@ -454,7 +459,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
             type="button"
             onClick={() => {
               setRealityCheckStatus("missed");
-              onSaveNote({ ...note, realityCheckStatus: "missed" });
+              onSaveNote(buildNote({ realityCheckStatus: "missed" }));
             }}
             className={`p-2.5 rounded-xl border text-center text-xs font-bold font-heading transition flex items-center justify-center gap-1.5 ${
               realityCheckStatus === "missed"
@@ -535,7 +540,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
               Divine Ayah / Hadith
             </h4>
             <span className="text-[10px] text-slate-400 font-subheading">
-              Today's light of inspiration
+              Today&apos;s light of inspiration
             </span>
           </div>
         </div>
@@ -677,10 +682,55 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
                 <BookOpen className="w-3.5 h-3.5 text-amber-400" />
                 DAILY LOG &amp; NOTES • SPIRITUAL NOTEBOOK
               </span>
-              <span className="text-xs font-mono text-slate-400 flex items-center gap-1.5 bg-white/5 px-2.5 py-0.5 rounded-full border border-white/5">
+              {/* Day switcher: earlier days' notes stay saved and can be opened here */}
+              <span className="text-xs font-mono text-slate-400 flex items-center gap-1 bg-white/5 pl-1 pr-2 py-0.5 rounded-full border border-white/5">
+                {onChangeDate && (
+                  <button
+                    type="button"
+                    aria-label="Previous day"
+                    onClick={() => onChangeDate(shiftDateKey(noteDateKey, -1))}
+                    className="px-1.5 rounded-full hover:text-white hover:bg-white/10"
+                  >
+                    ‹
+                  </button>
+                )}
                 <Calendar className="w-3.5 h-3.5 text-cyan-400" />
-                {getTodayDateKey()}
+                <span>{prettyDate(noteDateKey)}</span>
+                {onChangeDate && !isToday && (
+                  <button
+                    type="button"
+                    aria-label="Next day"
+                    onClick={() => onChangeDate(shiftDateKey(noteDateKey, 1))}
+                    className="px-1.5 rounded-full hover:text-white hover:bg-white/10"
+                  >
+                    ›
+                  </button>
+                )}
               </span>
+              {onChangeDate && !isToday && (
+                <button
+                  type="button"
+                  onClick={() => onChangeDate(todayKey)}
+                  className="text-[11px] font-mono text-cyan-300 hover:text-cyan-200 px-2 py-0.5 rounded-full border border-cyan-400/30 bg-cyan-500/10"
+                >
+                  Today
+                </button>
+              )}
+              {onChangeDate && noteDates.length > 0 && (
+                <select
+                  aria-label="Saved days"
+                  value=""
+                  onChange={(e) => e.target.value && onChangeDate(e.target.value)}
+                  className="text-[11px] font-mono bg-slate-900/80 border border-white/10 rounded-full px-2 py-0.5 text-slate-300"
+                >
+                  <option value="">Saved days</option>
+                  {[...noteDates].reverse().map((k) => (
+                    <option key={k} value={k}>
+                      {prettyDate(k)}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
             <h2 className="text-2xl sm:text-3xl font-bold font-heading text-white tracking-wide flex items-center gap-2.5">
               <span>The Cosmic Mirror</span>
@@ -751,7 +801,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
               ) : (
                 <>
                   <Save className="w-4 h-4 text-slate-950" />
-                  <span>Save Today&apos;s Log</span>
+                  <span>{isToday ? "Save Today's Log" : "Save This Day's Log"}</span>
                 </>
               )}
             </button>
@@ -781,7 +831,7 @@ export function DailyNotesTab({ note, onSaveNote }: DailyNotesTabProps) {
                     The North Star
                   </h3>
                   <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
-                    Today's One Main Goal
+                    Today&apos;s One Main Goal
                   </span>
                 </div>
                 <p className="text-xs text-slate-400 font-subheading">

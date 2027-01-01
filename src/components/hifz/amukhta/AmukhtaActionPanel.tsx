@@ -50,7 +50,7 @@ export function AmukhtaActionPanel({
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-badge mb-2">
             <AlertTriangle className="w-3.5 h-3.5 text-rose-400 animate-pulse" />
-            <span>Today's Priority • Urgent Amukhta</span>
+            <span>Today&apos;s Priority • Urgent Amukhta</span>
           </div>
           <h3 className="text-xl font-heading font-bold text-white tracking-wide">
             Starlight Rescue Queue{" "}

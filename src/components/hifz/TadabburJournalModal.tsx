@@ -280,7 +280,7 @@ export function TadabburJournalModal({
                         )}
 
                         <p className="text-sm text-slate-200 leading-relaxed font-subheading italic">
-                          &ldquo;{item.reflection}&rdquo;
+                          &ldquo;<span data-no-translate>{item.reflection}</span>&rdquo;
                         </p>
 
                         <div className="pt-1 flex flex-wrap gap-1.5">

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import { localDateKey } from "@/hooks/useTodayKey";
 import {
   Flame,
   CheckCircle2,
@@ -34,7 +35,7 @@ export function AmukhtaRadar() {
   const [streakData, setStreakData] = useState<AmukhtaStreakData>({
     currentStreak: 3,
     bestStreak: 7,
-    lastRevisionDate: new Date().toISOString().split("T")[0],
+    lastRevisionDate: localDateKey(new Date()),
     totalRevisionsCount: 14,
   });
   const [zenSurahNumber, setZenSurahNumber] = useState<number | null>(null);
@@ -119,7 +120,7 @@ export function AmukhtaRadar() {
             {/* Philosophical Subtitle / Quote */}
             <blockquote className="border-l-2 border-amber-400/60 pl-3.5 py-1">
               <p className="text-sm sm:text-base font-bengali text-amber-200/95 font-medium leading-relaxed italic">
-                “Don't let the light you once held in your heart go out. Stars only guide the way when their light is kept alive.”
+                “Don&apos;t let the light you once held in your heart go out. Stars only guide the way when their light is kept alive.”
               </p>
               <footer className="text-[11px] font-bengali text-slate-400 mt-1">
                 The Messenger of Allah ﷺ said: The Quran is like a hobbled camel; if its owner keeps it tied it stays, and if he lets it loose it runs away (Sahih al-Bukhari).

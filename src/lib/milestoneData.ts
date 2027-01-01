@@ -10,7 +10,8 @@ import {
 } from "@/types/milestones";
 
 export const MILESTONES_STORAGE_KEY_TODAY = "be_talha_milestones_today_v1";
-export const MILESTONES_STORAGE_KEY_NOTES = "be_talha_milestones_daily_notes_v1";
+export const MILESTONES_STORAGE_KEY_NOTES = "be_talha_milestones_daily_notes_v1"; // older single note (read once, then moved)
+export const MILESTONES_STORAGE_KEY_NOTES_BY_DATE = "be_talha_milestones_daily_notes_by_date_v1";
 export const MILESTONES_STORAGE_KEY_WEEKLY = "be_talha_milestones_weekly_v1";
 export const MILESTONES_STORAGE_KEY_MONTHLY = "be_talha_milestones_monthly_v1";
 export const MILESTONES_STORAGE_KEY_YEARLY = "be_talha_milestones_yearly_v1";
@@ -98,7 +99,7 @@ export function cleanupOlderTasks(tasks: TodaySparkGoal[]): {
     // Only archive if completed AND older than 7 days
     const isCompletedOld = t.completed && t.completedAt && now - t.completedAt > SEVEN_DAYS_MS;
     if (isCompletedOld) {
-      archivedXP += t.points || 0;
+      archivedXP += earnedXP(t);
       archivedMinutes += t.actualMinutes || t.estimatedMinutes || 25;
       archivedCount += 1;
     } else {
@@ -262,20 +263,58 @@ export function getDailyCapacityStatus(totalMinutes: number): CapacityStatus {
 }
 
 // Helper to calculate task decay / blackhole gravity state
+// Local date key of a timestamp (device time)
+function dateKeyOf(ts: number): string {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// Whole days between two YYYY-MM-DD keys (local calendar days)
+export function daysBetweenKeys(fromKey: string, toKey: string): number {
+  const [fy, fm, fd] = fromKey.split("-").map(Number);
+  const [ty, tm, td] = toKey.split("-").map(Number);
+  if (!fy || !ty) return 0;
+  const a = Date.UTC(fy, (fm || 1) - 1, fd || 1);
+  const b = Date.UTC(ty, (tm || 1) - 1, td || 1);
+  return Math.max(0, Math.round((b - a) / 86400000));
+}
+
+/** The day a spark was first planned for. Carrying it over never resets this. */
+export function taskOriginDateKey(task: TodaySparkGoal): string {
+  return task.originalDateKey || task.dateKey || getTodayDateKey();
+}
+
+/**
+ * One rule for lateness everywhere: days from the day the spark was first planned
+ * until it was finished (or until today, if still open). 3+ days late halves its XP.
+ */
 export function getTaskDecayInfo(task: TodaySparkGoal) {
-  if (task.completed) {
-    return { isDecayed: false, daysPending: 0, effectivePoints: task.points };
-  }
-  const todayStr = getTodayDateKey();
-  const taskDateStr = task.dateKey || todayStr;
-  const todayTime = new Date(todayStr).getTime();
-  const taskDateTime = new Date(taskDateStr).getTime();
-  const diffTime = todayTime - taskDateTime;
-  const daysDiff = Math.max(0, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
-  const daysPending = task.daysCarriedOver !== undefined ? Math.max(task.daysCarriedOver, daysDiff) : daysDiff;
+  const endKey = task.completed && task.completedAt ? dateKeyOf(task.completedAt) : getTodayDateKey();
+  const daysPending = daysBetweenKeys(taskOriginDateKey(task), endKey);
   const isDecayed = daysPending >= 3;
-  const effectivePoints = isDecayed ? Math.max(5, Math.round(task.points * 0.5)) : task.points;
+  const effectivePoints = isDecayed ? Math.max(5, Math.round((task.points || 0) * 0.5)) : task.points || 0;
   return { isDecayed, daysPending, effectivePoints };
+}
+
+/** XP a spark has earned (0 until it is finished). Used by every XP total in the app. */
+export function earnedXP(task: TodaySparkGoal): number {
+  return task.completed ? getTaskDecayInfo(task).effectivePoints : 0;
+}
+
+/**
+ * The one rule for "today" numbers, used by the dashboard and Today's Sparks (E1):
+ * only sparks dated today count; XP earned uses earnedXP (late sparks lose half).
+ */
+export function todaySparkStats(tasks: TodaySparkGoal[], todayKey: string) {
+  const today = tasks.filter((t) => t.dateKey === todayKey);
+  const done = today.filter((t) => t.completed).length;
+  return {
+    total: today.length,
+    done,
+    percent: today.length > 0 ? Math.round((done / today.length) * 100) : 0,
+    earned: today.reduce((acc, t) => acc + earnedXP(t), 0),
+    possible: today.reduce((acc, t) => acc + (t.points || 0), 0),
+  };
 }
 
 // Default Seed for Today's Note

@@ -55,7 +55,12 @@ export function ConstellationSection() {
     };
   }, []);
 
-  const constellation = useMemo(() => buildYearlyConstellation(goals, orbits), [goals, orbits]);
+  // This year's pillars only; earlier years stay in Yearly Pillars under their own year (E9)
+  const thisYear = new Date().getFullYear();
+  const constellation = useMemo(
+    () => buildYearlyConstellation(goals.filter((g) => (g.year ?? thisYear) === thisYear), orbits),
+    [goals, orbits, thisYear]
+  );
   const milestones = constellation.stars;
   const connections = constellation.connections;
   const selectedMilestone = milestones.find((m) => m.id === selectedId) || null;
@@ -345,12 +350,12 @@ function MilestoneCard({
                 : "text-slate-100 group-hover:text-cyan-200"
             }`}
           >
-            {milestone.title}
+            <span data-no-translate>{milestone.title}</span>
           </h4>
 
           {milestone.description && (
             <p className="text-xs text-slate-400 mt-1 line-clamp-2 leading-relaxed">
-              {milestone.description}
+              <span data-no-translate>{milestone.description}</span>
             </p>
           )}
 

@@ -554,7 +554,7 @@ export function ConstellationSkyCanvas({
                     fontWeight={isCompleted ? "600" : "400"}
                     className="font-sans pointer-events-none transition-all duration-200 group-hover:fill-cyan-200 select-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]"
                   >
-                    {milestone.title}
+                    <tspan data-no-translate>{milestone.title}</tspan>
                   </text>
                 </g>
               );
@@ -632,10 +632,10 @@ export function ConstellationSkyCanvas({
               </span>
             </div>
             <h4 className="text-sm font-semibold text-slate-100">
-              {hoveredStar.title}
+              <span data-no-translate>{hoveredStar.title}</span>
             </h4>
             <p className="text-xs text-slate-300 mt-1 leading-relaxed line-clamp-2">
-              {hoveredStar.description}
+              <span data-no-translate>{hoveredStar.description}</span>
             </p>
             <div className="mt-2 text-[10px] text-cyan-400/80 font-mono">
               Click star to see details ↗
