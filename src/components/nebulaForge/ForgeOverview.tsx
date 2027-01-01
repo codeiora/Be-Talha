@@ -1,12 +1,14 @@
 "use client";
 
 import React from "react";
-import { Plus, Check, Sparkles } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
 import type { ForgeGoal } from "@/types/nebulaForge";
-import { doneCount, formatDay, formatDayShort, formatMinutes, goalProgress, stepsForDay, type TodayItem } from "@/lib/nebulaForge/store";
+import { addDays, doneCount, formatDay, formatDayShort, formatMinutes, goalProgress, overdueSteps, stepsForDay, type TodayItem } from "@/lib/nebulaForge/store";
+import { HorizonStrip } from "./HorizonStrip";
 import { FORGE_ASSETS } from "@/lib/nebulaForge/assets";
 import { COLOR_META, ENERGY_META, ICONS, KIND_META } from "./meta";
 import { ProgressArc } from "./ProgressArc";
+import { TickButton } from "./TickButton";
 import { NebulaBackdrop } from "./NebulaBackdrop";
 
 export function ForgeOverview({
@@ -15,14 +17,17 @@ export function ForgeOverview({
   onNew,
   onOpen,
   onToggleStep,
+  onMoveStep,
 }: {
   goals: ForgeGoal[];
   today: string;
   onNew: () => void;
   onOpen: (id: string) => void;
   onToggleStep: (goalId: string, stepId: string) => void;
+  onMoveStep: (goalId: string, stepId: string, date: string) => void;
 }) {
   const todayItems = stepsForDay(goals, today);
+  const earlier = overdueSteps(goals, today);
   const active = goals.filter((g) => g.status === "active");
   const drafts = goals.filter((g) => g.status === "draft");
 
@@ -47,7 +52,15 @@ export function ForgeOverview({
         </div>
       </NebulaBackdrop>
 
+      {active.length > 0 && (
+        <section className="rounded-3xl border border-white/[0.08] bg-[#070b18]/75 backdrop-blur-md px-3 py-4 sm:px-5">
+          <HorizonStrip goals={active} today={today} />
+        </section>
+      )}
+
       <TodayPanel items={todayItems} today={today} onOpen={onOpen} onToggleStep={onToggleStep} hasActive={active.length > 0} />
+
+      {earlier.length > 0 && <EarlierPanel items={earlier} today={today} onOpen={onOpen} onMove={onMoveStep} />}
 
       {goals.length === 0 ? (
         <section
@@ -106,15 +119,7 @@ function TodayPanel({
             const isDone = step.status === "done";
             return (
               <li key={step.id} className="flex items-center gap-3 py-2.5">
-                <button
-                  type="button"
-                  onClick={() => onToggleStep(goal.id, step.id)}
-                  aria-label={isDone ? "Mark as not done" : "Mark as done"}
-                  className="w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition"
-                  style={{ borderColor: isDone ? c.hex : "rgba(255,255,255,0.25)", background: isDone ? `${c.hex}33` : "transparent" }}
-                >
-                  {isDone && <Check className="w-3 h-3" style={{ color: c.hex }} />}
-                </button>
+                <TickButton done={isDone} color={c.hex} onToggle={() => onToggleStep(goal.id, step.id)} />
                 <button type="button" onClick={() => onOpen(goal.id)} className="flex-1 min-w-0 text-left">
                   <span data-no-translate className={`block text-sm truncate ${isDone ? "text-slate-500 line-through decoration-white/20" : "text-slate-100"}`}>
                     {step.title}
@@ -188,5 +193,48 @@ function GoalCard({ goal, onOpen }: { goal: ForgeGoal; onOpen: () => void }) {
         <ProgressArc value={goalProgress(goal)} color={c.hex} size={58} />
       </div>
     </button>
+  );
+}
+
+/** steps from earlier days that aren't done: one tap moves each to today or tomorrow */
+function EarlierPanel({
+  items,
+  today,
+  onOpen,
+  onMove,
+}: {
+  items: TodayItem[];
+  today: string;
+  onOpen: (id: string) => void;
+  onMove: (goalId: string, stepId: string, date: string) => void;
+}) {
+  const chip = "px-2 py-0.5 rounded-lg text-[11px] border border-white/10 text-slate-300 hover:border-amber-200/40 hover:text-amber-100";
+  return (
+    <section className="rounded-3xl border border-white/[0.08] bg-[#070b18]/60 p-5 sm:p-6 space-y-3">
+      <h2 className="text-sm font-heading text-slate-200">From earlier days</h2>
+      <ul className="divide-y divide-white/[0.06]">
+        {items.map(({ goal, step }) => {
+          const c = COLOR_META[goal.color];
+          return (
+            <li key={step.id} className="flex items-center gap-3 py-2.5">
+              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${c.dot}`} />
+              <button type="button" onClick={() => onOpen(goal.id)} className="flex-1 min-w-0 text-left">
+                <span data-no-translate className="block text-sm text-slate-200 truncate">{step.title}</span>
+                <span className="flex items-center gap-2 text-[11px] text-slate-500">
+                  <span className="font-mono shrink-0">{formatDayShort(step.date as string)}</span>
+                  <span data-no-translate className="truncate">{goal.name}</span>
+                </span>
+              </button>
+              <button type="button" onClick={() => onMove(goal.id, step.id, today)} className={chip}>
+                Today
+              </button>
+              <button type="button" onClick={() => onMove(goal.id, step.id, addDays(today, 1))} className={chip}>
+                Tomorrow
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

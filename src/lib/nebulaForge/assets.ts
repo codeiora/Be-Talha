@@ -9,8 +9,11 @@ export const FORGE_ASSETS: {
   cardTexture: Record<"study" | "business" | "deen" | "health" | "custom", string | null>;
   /** picture for the empty goal list (stage 1, optional) */
   emptyState: string | null;
+  /** heat glow that gathers at the end of the clock's ring (stage 2): transparent, centred, square */
+  thermalGlow: string | null;
 } = {
   heroBackdrop: null,
   cardTexture: { study: null, business: null, deen: null, health: null, custom: null },
   emptyState: null,
+  thermalGlow: null,
 };

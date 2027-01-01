@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { ChevronDown, ChevronUp, ArrowUp, ArrowDown, Check, Plus, Trash2, X, CircleDot } from "lucide-react";
+import { ChevronDown, ChevronUp, ArrowUp, ArrowDown, Check, Plus, Trash2, X } from "lucide-react";
 import type { EnergyTag, ForgeStep, StepStatus } from "@/types/nebulaForge";
-import { formatDayShort, formatMinutes, newForgeId } from "@/lib/nebulaForge/store";
+import { addDays, formatDayShort, formatMinutes, newForgeId } from "@/lib/nebulaForge/store";
+import { TickButton } from "./TickButton";
 import { ENERGY_KEYS, ENERGY_META, STATUS_META } from "./meta";
 
 const field =
@@ -15,6 +16,7 @@ export function StepRow({
   count,
   color,
   outside,
+  today,
   onChange,
   onMove,
   onDelete,
@@ -25,6 +27,7 @@ export function StepRow({
   color: string;
   /** the step's day is outside the goal's timeline */
   outside: boolean;
+  today: string;
   onChange: (s: ForgeStep) => void;
   onMove: (dir: -1 | 1) => void;
   onDelete: () => void;
@@ -56,6 +59,8 @@ export function StepRow({
   };
 
   const done = step.status === "done";
+  const behind = !done && !!step.date && step.date < today;
+  const moveTo = (date: string) => patch({ date });
   const subDone = step.subSteps.filter((x) => x.done).length;
 
   return (
@@ -67,19 +72,7 @@ export function StepRow({
       <div className="flex items-center gap-3 px-3 py-2.5">
         <span className="w-6 text-right font-mono text-[11px] text-slate-500 shrink-0">{`${index + 1}`}</span>
 
-        <button
-          type="button"
-          onClick={toggleDone}
-          aria-label={done ? "Mark as not done" : "Mark as done"}
-          className="w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition"
-          style={{ borderColor: done ? color : "rgba(255,255,255,0.25)", background: done ? `${color}33` : "transparent" }}
-        >
-          {done ? (
-            <Check className="w-3 h-3" style={{ color }} />
-          ) : step.status === "doing" ? (
-            <CircleDot className="w-3 h-3 text-slate-300" />
-          ) : null}
-        </button>
+        <TickButton done={done} doing={step.status === "doing"} color={color} onToggle={toggleDone} />
 
         <button type="button" onClick={() => setOpen((o) => !o)} className="flex-1 min-w-0 text-left">
           <span
@@ -90,7 +83,7 @@ export function StepRow({
           </span>
           <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-0.5 text-[11px] text-slate-400">
             {step.date ? (
-              <span className={`font-mono ${outside ? "text-amber-200/80" : ""}`}>{formatDayShort(step.date)}</span>
+              <span className={`font-mono ${outside || behind ? "text-amber-200/80" : ""}`}>{formatDayShort(step.date)}</span>
             ) : (
               <span className="text-slate-500">No day</span>
             )}
@@ -105,6 +98,16 @@ export function StepRow({
           </span>
         </button>
 
+        {behind && !open && (
+          <div className="hidden sm:flex items-center gap-1 shrink-0">
+            <button type="button" onClick={() => moveTo(today)} className="px-2 py-0.5 rounded-lg text-[11px] border border-white/10 text-slate-300 hover:border-amber-200/40 hover:text-amber-100">
+              Today
+            </button>
+            <button type="button" onClick={() => moveTo(addDays(today, 1))} className="px-2 py-0.5 rounded-lg text-[11px] border border-white/10 text-slate-300 hover:border-amber-200/40 hover:text-amber-100">
+              Tomorrow
+            </button>
+          </div>
+        )}
         <div className="flex items-center gap-0.5 shrink-0">
           <button
             type="button"
@@ -165,6 +168,16 @@ export function StepRow({
                   </button>
                 )}
               </div>
+              {!done && (
+                <span className="flex gap-1.5 pt-1">
+                  <button type="button" onClick={() => moveTo(today)} className="px-2 py-0.5 rounded-lg text-[11px] border border-white/10 text-slate-300 hover:border-white/25">
+                    Today
+                  </button>
+                  <button type="button" onClick={() => moveTo(addDays(today, 1))} className="px-2 py-0.5 rounded-lg text-[11px] border border-white/10 text-slate-300 hover:border-white/25">
+                    Tomorrow
+                  </button>
+                </span>
+              )}
               {outside && <span className="block text-[11px] text-amber-200/70">This day is outside the goal&apos;s timeline.</span>}
             </label>
             <label className="space-y-1">

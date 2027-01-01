@@ -132,6 +132,16 @@ function cleanGoal(v: unknown): ForgeGoal | null {
     // a goal can only stay active while the Ignition Gate holds
     status: o.status === "active" && str(o.why).trim() && str(o.how).trim() ? "active" : "draft",
     ...(typeof o.ignitedAt === "string" ? { ignitedAt: o.ignitedAt } : {}),
+    ...(isObject(o.checkpointNote) && typeof (o.checkpointNote as Record<string, unknown>).text === "string"
+      ? { checkpointNote: { text: str((o.checkpointNote as Record<string, unknown>).text), at: str((o.checkpointNote as Record<string, unknown>).at) } }
+      : {}),
+    ...(Array.isArray(o.extensions)
+      ? {
+          extensions: (o.extensions as unknown[])
+            .filter((x): x is Record<string, unknown> => isObject(x) && isDayKey((x as Record<string, unknown>).from) && isDayKey((x as Record<string, unknown>).to))
+            .map((x) => ({ from: x.from as string, to: x.to as string, at: str(x.at) })),
+        }
+      : {}),
     steps: Array.isArray(o.steps) ? (o.steps.map(cleanStep).filter(Boolean) as ForgeStep[]) : [],
     createdAt: str(o.createdAt, now),
     updatedAt: str(o.updatedAt, now),
@@ -291,4 +301,92 @@ export function stepsForDay(goals: ForgeGoal[], day: string): TodayItem[] {
     for (const s of g.steps) if (s.date === day) out.push({ goal: g, step: s });
   }
   return out;
+}
+
+/* ---------------- stage 2: the running screen ---------------- */
+
+/** the timeline runs from the first day's start to the last day's end, in local time */
+export function timelineBounds(g: Pick<ForgeGoal, "startDate" | "endDate">) {
+  const start = parseDay(g.startDate).getTime();
+  const e = parseDay(g.endDate);
+  e.setDate(e.getDate() + 1);
+  return { start, end: e.getTime() };
+}
+
+export interface TimelineState {
+  /** ms left until the end of the last day (0 once it has passed) */
+  remainingMs: number;
+  /** share of the timeline already gone, 0..100 */
+  elapsedPct: number;
+  phase: "before" | "running" | "ended";
+}
+
+export function timelineState(g: Pick<ForgeGoal, "startDate" | "endDate">, now: number = Date.now()): TimelineState {
+  const { start, end } = timelineBounds(g);
+  const total = Math.max(1, end - start);
+  const elapsed = Math.min(total, Math.max(0, now - start));
+  return {
+    remainingMs: Math.max(0, end - now),
+    elapsedPct: Math.round((elapsed / total) * 100),
+    phase: now < start ? "before" : now >= end ? "ended" : "running",
+  };
+}
+
+export function splitMs(ms: number) {
+  const s = Math.floor(ms / 1000);
+  return { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
+}
+
+/**
+ * Drift: time gone minus work done, in percentage points. A quiet note shows from DRIFT_NOTE points,
+ * once at least a tenth of the timeline has passed.
+ */
+export const DRIFT_NOTE = 20;
+export function driftGap(g: ForgeGoal, now: number = Date.now()): number | null {
+  if (g.status !== "active" || !g.steps.length) return null;
+  const t = timelineState(g, now);
+  if (t.phase !== "running" || t.elapsedPct < 10) return null;
+  return t.elapsedPct - goalProgress(g);
+}
+
+/** the Mid-Flight Note is asked for from half-way through the timeline */
+export const CHECKPOINT_PCT = 50;
+export function checkpointDue(g: ForgeGoal, now: number = Date.now()): boolean {
+  if (g.status !== "active" || g.checkpointNote) return false;
+  const t = timelineState(g, now);
+  return t.elapsedPct >= CHECKPOINT_PCT;
+}
+
+/** steps of active goals whose day has passed and that aren't done */
+export function overdueSteps(goals: ForgeGoal[], today: string): TodayItem[] {
+  const out: TodayItem[] = [];
+  for (const g of goals) {
+    if (g.status !== "active") continue;
+    for (const s of g.steps) if (s.date && s.date < today && s.status !== "done") out.push({ goal: g, step: s });
+  }
+  return out.sort((a, b) => (a.step.date as string).localeCompare(b.step.date as string));
+}
+
+/** days from the earliest unfinished past step to today (0 when nothing is behind) */
+export function daysBehind(g: ForgeGoal, today: string): number {
+  const late = g.steps.filter((s) => s.date && s.date < today && s.status !== "done").map((s) => s.date as string).sort();
+  return late.length ? daysBetween(late[0], today) : 0;
+}
+
+/** move every unfinished dated step by `days` (done steps keep their day) */
+export function shiftRemaining(g: ForgeGoal, days: number): ForgeGoal {
+  if (!days) return g;
+  return { ...g, steps: g.steps.map((s) => (s.date && s.status !== "done" ? { ...s, date: addDays(s.date, days) } : s)) };
+}
+
+/** the last day any unfinished step is planned for */
+export function lastPlannedDay(g: ForgeGoal): string | null {
+  const d = g.steps.filter((s) => s.date && s.status !== "done").map((s) => s.date as string).sort();
+  return d.length ? d[d.length - 1] : null;
+}
+
+/** set a new end date, keeping a record of the change */
+export function extendTimeline(g: ForgeGoal, to: string): ForgeGoal {
+  if (!isDayKey(to) || to === g.endDate) return g;
+  return { ...g, endDate: to, extensions: [...(g.extensions ?? []), { from: g.endDate, to, at: new Date().toISOString() }] };
 }

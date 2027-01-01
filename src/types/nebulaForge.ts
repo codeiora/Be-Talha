@@ -9,6 +9,19 @@ export type EnergyTag = "deep" | "light" | "review";
 /** draft = Ignition Gate still closed; active = ignited (Why and How written). */
 export type GoalStatus = "draft" | "active";
 
+/** one line written at the middle of the timeline */
+export interface CheckpointNote {
+  text: string;
+  at: string;
+}
+
+/** a change of the end date, kept so the Seal can show it */
+export interface TimelineExtension {
+  from: string;
+  to: string;
+  at: string;
+}
+
 export interface ForgeSubStep {
   id: string;
   title: string;
@@ -48,6 +61,8 @@ export interface ForgeGoal {
   dailyMinutes: number | null;
   status: GoalStatus;
   ignitedAt?: string;
+  checkpointNote?: CheckpointNote;
+  extensions?: TimelineExtension[];
   steps: ForgeStep[];
   createdAt: string;
   updatedAt: string;

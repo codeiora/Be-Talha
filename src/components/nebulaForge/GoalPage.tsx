@@ -15,9 +15,13 @@ import { COLOR_META, ICONS, KIND_META, SECTORS } from "./meta";
 import { ProgressArc } from "./ProgressArc";
 import { StepRow } from "./StepRow";
 import { AddSteps } from "./AddSteps";
+import { ThermalClock } from "./ThermalClock";
+import { HorizonStrip } from "./HorizonStrip";
+import { BehindPanel, CheckpointCard, DriftNote, ExtendPanel } from "./RunningPanels";
 
 export function GoalPage({
   goal,
+  today,
   onBack,
   onEdit,
   onUpdate,
@@ -25,6 +29,7 @@ export function GoalPage({
   onDelete,
 }: {
   goal: ForgeGoal;
+  today: string;
   onBack: () => void;
   onEdit: () => void;
   onUpdate: (g: ForgeGoal) => void;
@@ -109,6 +114,21 @@ export function GoalPage({
         </div>
       </section>
 
+      {/* running screen: Thermal Glow clock and the Horizon Strip */}
+      <section className="rounded-3xl border border-white/[0.08] bg-[#070b18]/70 p-5 sm:p-6 space-y-5">
+        <ThermalClock goal={goal} />
+        <HorizonStrip goals={[goal]} today={today} />
+      </section>
+
+      {goal.status === "active" && (
+        <>
+          <DriftNote goal={goal} />
+          <ExtendPanel goal={goal} today={today} onApply={onUpdate} />
+          <BehindPanel goal={goal} today={today} onApply={onUpdate} />
+          <CheckpointCard goal={goal} onSave={(text) => onUpdate({ ...goal, checkpointNote: { text, at: new Date().toISOString() } })} />
+        </>
+      )}
+
       {/* Ignition Gate */}
       {goal.status === "draft" ? (
         <section className="rounded-3xl border border-white/[0.08] bg-[#070b18]/70 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4">
@@ -192,6 +212,7 @@ export function GoalPage({
                 count={goal.steps.length}
                 color={c.hex}
                 outside={!!s.date && (s.date < goal.startDate || s.date > goal.endDate)}
+                today={today}
                 onChange={changeStep}
                 onMove={(dir) => moveStep(i, dir)}
                 onDelete={() => setSteps(goal.steps.filter((x) => x.id !== s.id))}

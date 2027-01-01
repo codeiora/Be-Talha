@@ -101,3 +101,21 @@ html.lang-bn .leading-snug {
 html.i18n-pending body > * {
   visibility: hidden;
 }
+
+/* Nebula Forge: a soft glass ripple when a step is ticked (no confetti) */
+@keyframes nf-ripple {
+  from { transform: scale(0.7); opacity: 0.6; }
+  to { transform: scale(2.8); opacity: 0; }
+}
+.nf-ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 70%);
+  animation: nf-ripple 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nf-ripple { animation: none; opacity: 0; }
+}

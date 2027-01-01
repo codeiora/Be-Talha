@@ -105,6 +105,7 @@ export function NebulaForgeModule() {
       {current ? (
         <GoalPage
           goal={current}
+          today={today}
           onBack={() => open(null)}
           onEdit={() => setEditor({ open: true, goal: current })}
           onUpdate={updateGoal}
@@ -121,6 +122,10 @@ export function NebulaForgeModule() {
           onNew={() => setEditor({ open: true, goal: null })}
           onOpen={open}
           onToggleStep={toggleStep}
+          onMoveStep={(goalId, stepId, date) => {
+            const g = store.goals.find((x) => x.id === goalId);
+            if (g) updateGoal({ ...g, steps: g.steps.map((s) => (s.id === stepId ? { ...s, date } : s)) });
+          }}
         />
       )}
       <GoalEditorModal
