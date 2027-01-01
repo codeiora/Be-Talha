@@ -27,7 +27,10 @@ import { EventDetails, ScopeDialog } from "./EventDetails";
 import { CalView, Selected, longDate, monthGrid, rangeTitle, weekStart } from "./shared";
 
 const FILTER_KEY = "be_talha_calendar_filters_v1";
-const ALL_KINDS: OverlayKind[] = ["prayer", "hifz", "orbit", "sprint"];
+const ALL_KINDS: OverlayKind[] = ["prayer", "hifz", "orbit", "sprint", "forge"];
+// which kinds existed when the filters were last saved; a kind added later starts switched on
+const FILTER_SEEN_KEY = "be_talha_calendar_filter_kinds_v1";
+const FIRST_KINDS: OverlayKind[] = ["prayer", "hifz", "orbit", "sprint"];
 
 type EditorState = { heading: "New event" | "Edit event" | "Edit this occurrence"; initial: EventDraft; scope: "all" | "this"; target?: { ev: CalendarEvent; occ: Occurrence } };
 
@@ -64,7 +67,11 @@ export function CalendarModule() {
   useEffect(() => {
     setEvents(loadEvents());
     const saved = peekJSON<OverlayKind[]>(FILTER_KEY, isArray);
-    if (saved) setFilters(new Set(saved.filter((k) => ALL_KINDS.includes(k))));
+    if (saved) {
+      const seen = peekJSON<OverlayKind[]>(FILTER_SEEN_KEY, isArray) ?? FIRST_KINDS;
+      const added = ALL_KINDS.filter((k) => !seen.includes(k));
+      setFilters(new Set([...saved.filter((k) => ALL_KINDS.includes(k)), ...added]));
+    }
     // a link like /calendar?date=2027-01-05 opens that day
     try {
       const d = new URLSearchParams(window.location.search).get("date");
@@ -97,6 +104,7 @@ export function CalendarModule() {
     else next.add(k);
     setFilters(next);
     writeJSON(FILTER_KEY, Array.from(next));
+    writeJSON(FILTER_SEEN_KEY, ALL_KINDS);
   };
 
   // the visible range

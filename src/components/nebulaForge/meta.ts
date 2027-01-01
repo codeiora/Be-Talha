@@ -1,5 +1,5 @@
 import { BookOpen, Briefcase, Moon, HeartPulse, Feather, Target, Compass, Flame, type LucideIcon } from "lucide-react";
-import type { EnergyTag, ForgeColor, ForgeIcon, ForgeKind, StepStatus } from "@/types/nebulaForge";
+import type { EnergyTag, ForgeColor, ForgeIcon, ForgeKind, FrictionKind, RootCause, StepStatus, ThenMatch } from "@/types/nebulaForge";
 
 export const KIND_META: Record<ForgeKind, { label: string; icon: ForgeIcon }> = {
   study: { label: "Study", icon: "book" },
@@ -57,3 +57,27 @@ export const SECTORS = [
 ] as const;
 
 export const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+
+export const FRICTION_META: Record<FrictionKind, { label: string }> = {
+  time: { label: "Short of time" },
+  focus: { label: "Short of focus" },
+  resource: { label: "Short of resources" },
+};
+export const FRICTION_KEYS: FrictionKind[] = ["time", "focus", "resource"];
+
+export const ROOT_META: Record<RootCause, { label: string; hint: string }> = {
+  time_drift: { label: "Time Drift", hint: "The days slipped by" },
+  scope_creep: { label: "Scope Creep", hint: "The goal kept growing" },
+  energy_dip: { label: "Energy Dip", hint: "Strength or will ran low" },
+  external_delay: { label: "External Delay", hint: "Held up by something outside" },
+};
+export const ROOT_KEYS: RootCause[] = ["time_drift", "scope_creep", "energy_dip", "external_delay"];
+
+export const THEN_META: Record<ThenMatch, { label: string }> = {
+  fully: { label: "Fully" },
+  mostly: { label: "Mostly" },
+  partly: { label: "Partly" },
+  not_yet: { label: "Not yet" },
+};
+export const THEN_KEYS: ThenMatch[] = ["fully", "mostly", "partly", "not_yet"];

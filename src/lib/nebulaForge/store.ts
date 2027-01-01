@@ -5,6 +5,12 @@
 import { readJSON, writeJSON, announceDataChange, isObject } from "@/lib/safeStorage";
 import type {
   EnergyTag,
+  ForgeDebrief,
+  ForgeSeal,
+  FrictionItem,
+  FrictionKind,
+  RootCause,
+  ThenMatch,
   ForgeColor,
   ForgeGoal,
   ForgeIcon,
@@ -109,6 +115,38 @@ function cleanStep(v: unknown): ForgeStep | null {
   };
 }
 
+const THEN_MATCHES: ThenMatch[] = ["fully", "mostly", "partly", "not_yet"];
+const ROOT_CAUSES: RootCause[] = ["time_drift", "scope_creep", "energy_dip", "external_delay"];
+const FRICTION_KINDS: FrictionKind[] = ["time", "focus", "resource"];
+
+function cleanSeal(v: unknown): ForgeSeal | null {
+  if (!isObject(v)) return null;
+  const o = v as Record<string, unknown>;
+  return { thenMatch: THEN_MATCHES.includes(o.thenMatch as ThenMatch) ? (o.thenMatch as ThenMatch) : null, changed: str(o.changed) };
+}
+
+function cleanFriction(v: unknown): FrictionItem | null {
+  if (!isObject(v)) return null;
+  const o = v as Record<string, unknown>;
+  const text = str(o.text).trim();
+  if (!text) return null;
+  const t = isObject(o.tag) ? (o.tag as Record<string, unknown>) : null;
+  const tag: FrictionItem["tag"] =
+    t && t.type === "step" && typeof t.stepId === "string" ? { type: "step", stepId: t.stepId } : t && t.type === "checkpoint" ? { type: "checkpoint" } : null;
+  return { id: str(o.id) || newForgeId("fr"), text, kind: FRICTION_KINDS.includes(o.kind as FrictionKind) ? (o.kind as FrictionKind) : "time", tag };
+}
+
+function cleanDebrief(v: unknown): ForgeDebrief | null {
+  if (!isObject(v)) return null;
+  const o = v as Record<string, unknown>;
+  return {
+    friction: Array.isArray(o.friction) ? (o.friction.map(cleanFriction).filter(Boolean) as FrictionItem[]) : [],
+    rootCause: ROOT_CAUSES.includes(o.rootCause as RootCause) ? (o.rootCause as RootCause) : null,
+    nextRunRule: str(o.nextRunRule),
+    ...(typeof o.crucibleSentAt === "string" ? { crucibleSentAt: o.crucibleSentAt } : {}),
+  };
+}
+
 function cleanGoal(v: unknown): ForgeGoal | null {
   if (!isObject(v)) return null;
   const o = v as Record<string, unknown>;
@@ -129,8 +167,14 @@ function cleanGoal(v: unknown): ForgeGoal | null {
     startDate: o.startDate,
     endDate: o.endDate,
     dailyMinutes: posNum(o.dailyMinutes),
-    // a goal can only stay active while the Ignition Gate holds
-    status: o.status === "active" && str(o.why).trim() && str(o.how).trim() ? "active" : "draft",
+    // a goal can only stay active (or sealed) while the Ignition Gate holds
+    status:
+      (o.status === "active" || o.status === "completed") && str(o.why).trim() && str(o.how).trim()
+        ? (o.status as "active" | "completed")
+        : "draft",
+    ...(typeof o.completedAt === "string" && o.status === "completed" ? { completedAt: o.completedAt } : {}),
+    ...(cleanSeal(o.seal) ? { seal: cleanSeal(o.seal) as ForgeSeal } : {}),
+    ...(cleanDebrief(o.debrief) ? { debrief: cleanDebrief(o.debrief) as ForgeDebrief } : {}),
     ...(typeof o.ignitedAt === "string" ? { ignitedAt: o.ignitedAt } : {}),
     ...(isObject(o.checkpointNote) && typeof (o.checkpointNote as Record<string, unknown>).text === "string"
       ? { checkpointNote: { text: str((o.checkpointNote as Record<string, unknown>).text), at: str((o.checkpointNote as Record<string, unknown>).at) } }
@@ -389,4 +433,48 @@ export function lastPlannedDay(g: ForgeGoal): string | null {
 export function extendTimeline(g: ForgeGoal, to: string): ForgeGoal {
   if (!isDayKey(to) || to === g.endDate) return g;
   return { ...g, endDate: to, extensions: [...(g.extensions ?? []), { from: g.endDate, to, at: new Date().toISOString() }] };
+}
+
+/* ---------------- stage 3: sealing and the vault ---------------- */
+
+/** every step is ticked (and there is at least one) */
+export function allStepsDone(g: ForgeGoal): boolean {
+  return g.steps.length > 0 && g.steps.every((s) => s.status === "done");
+}
+
+export interface SealStats {
+  /** own time of the finished steps, in minutes */
+  minutes: number;
+  /** days from ignition (or the timeline's start) to the seal, counting both */
+  days: number;
+  /** the day the most steps were finished (ties: more minutes), or null */
+  bestDay: { day: string; steps: number; minutes: number } | null;
+  extended: number;
+}
+
+export function sealStats(g: ForgeGoal): SealStats {
+  const done = g.steps.filter((s) => s.status === "done");
+  const minutes = done.reduce((a, s) => a + (s.minutes ?? 0), 0);
+  const startKey = g.ignitedAt ? dayKey(new Date(g.ignitedAt)) : g.startDate;
+  const endKey = g.completedAt ? dayKey(new Date(g.completedAt)) : dayKey(new Date());
+  const per: Record<string, { steps: number; minutes: number }> = {};
+  for (const s of done) {
+    if (!s.doneAt) continue;
+    const k = dayKey(new Date(s.doneAt));
+    per[k] = per[k] ?? { steps: 0, minutes: 0 };
+    per[k].steps++;
+    per[k].minutes += s.minutes ?? 0;
+  }
+  const best = Object.entries(per).sort((a, b) => b[1].steps - a[1].steps || b[1].minutes - a[1].minutes || a[0].localeCompare(b[0]))[0];
+  return {
+    minutes,
+    days: Math.max(1, daysBetween(startKey, endKey) + 1),
+    bestDay: best ? { day: best[0], ...best[1] } : null,
+    extended: g.extensions?.length ?? 0,
+  };
+}
+
+/** sealed goals in the order they were finished (the vault's path) */
+export function vaultOrder(goals: ForgeGoal[]): ForgeGoal[] {
+  return goals.filter((g) => g.status === "completed").sort((a, b) => (a.completedAt ?? "").localeCompare(b.completedAt ?? ""));
 }

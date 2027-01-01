@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { EVENT_COLORS, Occurrence, layoutDay, minutesOf, parseKey } from "@/lib/calendar/events";
-import { OVERLAY_META, OverlayMarker } from "@/lib/calendar/overlays";
+import { OVERLAY_META, OverlayMarker, markerStyle } from "@/lib/calendar/overlays";
 import { WEEKDAYS_SHORT, clock, hourLabel } from "./shared";
 
 const HOUR_PX = 48;
@@ -112,6 +112,7 @@ export function TimeGridView({ days, today, occurrences, markers, onNewAt, onOpe
                     type="button"
                     onClick={() => onSelectMarker(m)}
                     className={`w-full text-left truncate text-[10px] px-1.5 py-0.5 rounded-md border border-dashed ${OVERLAY_META[m.kind].chip}`}
+                    style={markerStyle(m)}
                   >
                     <Subject m={m} />
                   </button>

@@ -11,9 +11,18 @@ export const FORGE_ASSETS: {
   emptyState: string | null;
   /** heat glow that gathers at the end of the clock's ring (stage 2): transparent, centred, square */
   thermalGlow: string | null;
+  /** mark at the top of the Post-Forge Seal card (stage 3): transparent, square */
+  sealMark: string | null;
+  /** one star / medal in the vault of finished goals (stage 3): transparent, square */
+  vaultStar: string | null;
+  /** wide backdrop behind the vault's path (stage 3) */
+  vaultBackdrop: string | null;
 } = {
   heroBackdrop: null,
   cardTexture: { study: null, business: null, deen: null, health: null, custom: null },
   emptyState: null,
   thermalGlow: null,
+  sealMark: null,
+  vaultStar: null,
+  vaultBackdrop: null,
 };

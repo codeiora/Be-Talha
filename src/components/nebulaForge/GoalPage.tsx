@@ -18,6 +18,9 @@ import { AddSteps } from "./AddSteps";
 import { ThermalClock } from "./ThermalClock";
 import { HorizonStrip } from "./HorizonStrip";
 import { BehindPanel, CheckpointCard, DriftNote, ExtendPanel } from "./RunningPanels";
+import { SealModal } from "./SealModal";
+import { SealCard } from "./SealCard";
+import { allStepsDone } from "@/lib/nebulaForge/store";
 
 export function GoalPage({
   goal,
@@ -27,6 +30,7 @@ export function GoalPage({
   onUpdate,
   onIgnite,
   onDelete,
+  onSendToCrucible,
 }: {
   goal: ForgeGoal;
   today: string;
@@ -35,8 +39,11 @@ export function GoalPage({
   onUpdate: (g: ForgeGoal) => void;
   onIgnite: () => void;
   onDelete: () => void;
+  onSendToCrucible: () => void;
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [sealOpen, setSealOpen] = useState(false);
+  const sealed = goal.status === "completed";
   const c = COLOR_META[goal.color];
   const Icon = ICONS[goal.icon];
   const progress = goalProgress(goal);
@@ -74,8 +81,8 @@ export function GoalPage({
                   {kindLabel}
                 </span>
                 <span className="text-slate-600">·</span>
-                <span className={goal.status === "active" ? "text-amber-200/90" : "text-slate-400"}>
-                  {goal.status === "active" ? "Active" : "Draft"}
+                <span className={goal.status === "draft" ? "text-slate-400" : "text-amber-200/90"}>
+                  {sealed ? "Sealed" : goal.status === "active" ? "Active" : "Draft"}
                 </span>
               </div>
               <h1 data-no-translate className="text-2xl sm:text-3xl font-heading text-white leading-tight break-words">
@@ -114,11 +121,27 @@ export function GoalPage({
         </div>
       </section>
 
+      {sealed && <SealCard goal={goal} onEdit={() => setSealOpen(true)} onSendToCrucible={onSendToCrucible} />}
+
+      {goal.status === "active" && allStepsDone(goal) && (
+        <section className="rounded-3xl border border-amber-200/25 bg-amber-200/[0.04] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="flex-1 space-y-1">
+            <div className="text-sm text-amber-50 font-heading">Every step is done</div>
+            <p className="text-xs text-slate-400 font-subheading">Seal the goal to see what it took, note what got in the way, and move it to the Forge Vault.</p>
+          </div>
+          <button onClick={() => setSealOpen(true)} className="px-5 py-2.5 rounded-xl text-sm font-medium text-slate-950 bg-amber-200 hover:bg-amber-100 transition">
+            Seal the goal
+          </button>
+        </section>
+      )}
+
       {/* running screen: Thermal Glow clock and the Horizon Strip */}
+      {!sealed && (
       <section className="rounded-3xl border border-white/[0.08] bg-[#070b18]/70 p-5 sm:p-6 space-y-5">
         <ThermalClock goal={goal} />
         <HorizonStrip goals={[goal]} today={today} />
       </section>
+      )}
 
       {goal.status === "active" && (
         <>
@@ -225,6 +248,16 @@ export function GoalPage({
 
         <AddSteps goal={goal} onAdd={(steps) => setSteps([...goal.steps, ...steps])} />
       </section>
+      <SealModal
+        open={sealOpen}
+        goal={goal}
+        editing={sealed}
+        onClose={() => setSealOpen(false)}
+        onSave={(seal, debrief) => {
+          onUpdate({ ...goal, status: "completed", completedAt: goal.completedAt ?? new Date().toISOString(), seal, debrief });
+          setSealOpen(false);
+        }}
+      />
     </div>
   );
 }

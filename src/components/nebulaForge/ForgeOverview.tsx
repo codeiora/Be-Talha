@@ -5,6 +5,8 @@ import { Plus, Sparkles } from "lucide-react";
 import type { ForgeGoal } from "@/types/nebulaForge";
 import { addDays, doneCount, formatDay, formatDayShort, formatMinutes, goalProgress, overdueSteps, stepsForDay, type TodayItem } from "@/lib/nebulaForge/store";
 import { HorizonStrip } from "./HorizonStrip";
+import { ForgeVault } from "./ForgeVault";
+import { vaultOrder } from "@/lib/nebulaForge/store";
 import { FORGE_ASSETS } from "@/lib/nebulaForge/assets";
 import { COLOR_META, ENERGY_META, ICONS, KIND_META } from "./meta";
 import { ProgressArc } from "./ProgressArc";
@@ -80,6 +82,7 @@ export function ForgeOverview({
         <div className="space-y-6">
           {active.length > 0 && <GoalGrid title="Active" goals={active} onOpen={onOpen} />}
           {drafts.length > 0 && <GoalGrid title="Drafts" goals={drafts} onOpen={onOpen} />}
+          <ForgeVault goals={vaultOrder(goals)} onOpen={onOpen} />
         </div>
       )}
     </div>

@@ -5,5 +5,6 @@ import { calendarSource } from "./calendar";
 import { waqtSource } from "./waqt";
 import { hifzSource } from "./hifz";
 import { milestonesSource } from "./milestones";
+import { forgeSource } from "./forge";
 
-export const SOURCES: NotificationSource[] = [calendarSource, waqtSource, hifzSource, milestonesSource];
+export const SOURCES: NotificationSource[] = [calendarSource, waqtSource, hifzSource, milestonesSource, forgeSource];

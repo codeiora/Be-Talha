@@ -2,7 +2,7 @@
 
 import React from "react";
 import { EVENT_COLORS, Occurrence, parseKey } from "@/lib/calendar/events";
-import { OVERLAY_META, OverlayMarker } from "@/lib/calendar/overlays";
+import { OVERLAY_META, OverlayMarker, markerStyle } from "@/lib/calendar/overlays";
 import { WEEKDAYS_SHORT, clock, monthGrid, longDate } from "./shared";
 
 interface Props {
@@ -92,6 +92,7 @@ export function MonthView({ cursor, today, selectedDay, occurrences, markers, on
                           onSelectMarker(x.m);
                         }}
                         className={`w-full text-left truncate text-[10px] px-1.5 py-0.5 rounded-md border border-dashed ${OVERLAY_META[x.m.kind].chip}`}
+                        style={markerStyle(x.m)}
                       >
                         <span>{x.m.title}</span>
                         {x.m.subject && (
@@ -120,7 +121,7 @@ export function MonthView({ cursor, today, selectedDay, occurrences, markers, on
                 {all.length > 0 && (
                   <div className="sm:hidden mt-1 flex flex-wrap justify-center gap-0.5">
                     {all.slice(0, 4).map((x, i) => (
-                      <span key={i} className={`w-1.5 h-1.5 rounded-full ${x.t === "o" ? EVENT_COLORS[x.o.color]?.dot ?? "bg-sky-400" : OVERLAY_META[x.m.kind].dot}`} />
+                      <span key={i} className={`w-1.5 h-1.5 rounded-full ${x.t === "o" ? EVENT_COLORS[x.o.color]?.dot ?? "bg-sky-400" : OVERLAY_META[x.m.kind].dot}`} style={x.t === "o" || !x.m.color ? undefined : { background: x.m.color }} />
                     ))}
                   </div>
                 )}
@@ -152,7 +153,7 @@ export function MonthView({ cursor, today, selectedDay, occurrences, markers, on
             ))}
             {[...sel.mk, ...sel.prayers].map((m) => (
               <li key={m.id}>
-                <button type="button" onClick={() => onSelectMarker(m)} className={`w-full text-left text-xs px-2.5 py-2 rounded-xl border border-dashed ${OVERLAY_META[m.kind].chip}`}>
+                <button type="button" onClick={() => onSelectMarker(m)} className={`w-full text-left text-xs px-2.5 py-2 rounded-xl border border-dashed ${OVERLAY_META[m.kind].chip}`} style={markerStyle(m)}>
                   {m.time && <span className="opacity-75 mr-1.5">{clock(m.time)}</span>}
                   <span>{m.title}</span>
                   {m.subject && (
@@ -161,7 +162,7 @@ export function MonthView({ cursor, today, selectedDay, occurrences, markers, on
                       <span {...(m.subjectIsUser ? { "data-no-translate": "" } : {})}>{m.subject}</span>
                     </>
                   )}
-                  {m.extra && <span className="ml-1">{m.extra}</span>}
+                  {m.extra && <span className="ml-1" {...(m.kind === "forge" ? { "data-no-translate": "" } : {})}>{m.kind === "forge" ? `· ${m.extra}` : m.extra}</span>}
                 </button>
               </li>
             ))}

@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import { X, Pencil, Trash2, MapPin, StickyNote, Repeat, BellRing, ArrowRight, Lock } from "lucide-react";
 import { EVENT_COLORS, REMINDER_OPTIONS } from "@/lib/calendar/events";
-import { OVERLAY_META } from "@/lib/calendar/overlays";
+import { OVERLAY_META, markerStyle } from "@/lib/calendar/overlays";
 import { Selected, clock, longDate, repeatText } from "./shared";
 
 interface Props {
@@ -47,7 +47,7 @@ export function EventDetails({ selected, onClose, onEdit, onDelete, onOpenModule
     return (
       <Shell onClose={onClose}>
         <div className="flex items-start justify-between gap-3">
-          <span className={`text-[11px] font-badge px-2 py-0.5 rounded-md border border-dashed ${meta.chip}`}>{meta.label}</span>
+          <span className={`text-[11px] font-badge px-2 py-0.5 rounded-md border border-dashed ${meta.chip}`} style={markerStyle(m)}>{meta.label}</span>
           <button type="button" onClick={onClose} aria-label="Close" className="p-1.5 rounded-xl text-slate-400 hover:text-white bg-white/5">
             <X className="w-4 h-4" />
           </button>
@@ -60,7 +60,11 @@ export function EventDetails({ selected, onClose, onEdit, onDelete, onOpenModule
               <span {...(m.subjectIsUser ? { "data-no-translate": "" } : {})}>{m.subject}</span>
             </>
           )}
-          {m.extra && <span className="ml-1.5 text-slate-300">{m.extra}</span>}
+          {m.extra && (
+            <span className="ml-1.5 text-slate-300" {...(m.kind === "forge" ? { "data-no-translate": "" } : {})}>
+              {m.kind === "forge" ? `· ${m.extra}` : m.extra}
+            </span>
+          )}
         </h3>
         <p className="mt-1 text-sm text-slate-400">
           {longDate(m.date)}
