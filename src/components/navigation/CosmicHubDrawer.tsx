@@ -17,6 +17,7 @@ import {
   Download,
   Upload,
   CalendarDays,
+  Hammer,
 } from "lucide-react";
 import { downloadBackup, parseBackup, restoreBackup } from "@/lib/safeStorage";
 
@@ -30,6 +31,7 @@ export type ModuleType =
   | "hifz"
   | "calendar"
   | "notifications"
+  | "nebula-forge"
   | null;
 
 interface CosmicHubDrawerProps {
@@ -95,6 +97,13 @@ const WORK_MODULES: HubModule[] = [
     description: "Daily Sparks, Weekly Sprints, Monthly Orbits, and Yearly Cascading Horizons.",
     icon: Target,
     color: "text-violet-300 bg-violet-500/20 border-violet-400/40",
+  },
+  {
+    id: "nebula-forge",
+    title: "Nebula Forge",
+    description: "Set a goal, split it into steps, give each step its day, and reach it one step at a time.",
+    icon: Hammer,
+    color: "text-amber-200 bg-amber-400/15 border-amber-300/40",
   },
   {
     id: "hifz",
