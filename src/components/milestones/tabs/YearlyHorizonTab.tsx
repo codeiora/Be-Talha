@@ -11,6 +11,7 @@ import { Star, Sparkles, Plus, Pencil, Trash2, X, Check, Orbit, CircleDot } from
 import { yearlyProgress } from "@/lib/yearlyConstellation";
 import { EditCategoriesButton } from "@/components/milestones/modals/CategoryManagerModal";
 import { useMilestoneCategories, categoryMeta } from "@/lib/milestoneCategories";
+import { SkyPlanet, SkyConstellation } from "./SkyCanvasArt";
 
 export interface YearlyGoalInput {
   title: string;
@@ -371,10 +372,13 @@ export function YearlyHorizonTab({
       )}
 
       {yearlyGoals.length > 0 && (
-        <div className="relative overflow-hidden rounded-3xl bg-[radial-gradient(ellipse_at_top,rgba(76,29,149,0.18),transparent_60%),radial-gradient(ellipse_at_bottom,rgba(8,47,73,0.25),transparent_55%)] bg-slate-950/70 border border-white/10 px-2 py-5 sm:px-4 sm:py-6">
-          <div className="flex flex-wrap justify-center gap-y-5 sm:gap-y-7">
+        // Sky Canvas: no box or frame, the planets float on the page's own sky
+        <div className="relative px-2 py-4 sm:px-4 sm:py-6">
+          <SkyConstellation className="-top-6 right-0 w-40 sm:w-56 opacity-80" />
+          <SkyConstellation className="bottom-0 -left-4 w-28 sm:w-40 opacity-50 rotate-[160deg]" />
+          <div className="relative flex flex-wrap justify-center gap-y-4 sm:gap-y-6">
             {yearlyGoals.map((horizon) => (
-              <PlanetSystem
+              <SkyPlanet
                 key={horizon.id}
                 goal={horizon}
                 moons={linkedMoonsFor(horizon.id)}
@@ -421,141 +425,9 @@ export function YearlyHorizonTab({
 
 // ---- Planets & orbits -------------------------------------------------------
 
-const GOLD = "#fbbf24";
 
 function moonDone(o: MonthlyOrbitGoal) {
   return o.completed || (o.progress || 0) >= 100;
-}
-
-function PlanetSystem({
-  goal,
-  moons,
-  info,
-  selected,
-  onSelect,
-}: {
-  goal: YearlyHorizonGoal;
-  moons: MonthlyOrbitGoal[];
-  info: { progress: number; completed: boolean };
-  selected: boolean;
-  onSelect: () => void;
-}) {
-  const m = categoryMeta(goal.category);
-  const c = { light: m.light, mid: m.hex, dark: m.dark, ring: m.ring };
-  const uid = goal.id.replace(/[^a-zA-Z0-9_-]/g, "");
-  const size = 200;
-  const cx = size / 2;
-  const planetR = 30;
-  const ringR = 38;
-  const orbitR = 74;
-  const circ = 2 * Math.PI * ringR;
-  const pct = info.progress / 100;
-  // Moons spaced evenly round the orbit; the whole orbit turns slowly
-  const duration = 50 + moons.length * 6;
-
-  return (
-    <button
-      type="button"
-      onClick={onSelect}
-      className={`group w-1/2 lg:w-1/3 flex flex-col items-center rounded-3xl px-1 pb-3 pt-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/60 ${
-        selected ? "bg-white/[0.04] ring-1 ring-violet-400/40" : "hover:bg-white/[0.03]"
-      }`}
-    >
-      <svg viewBox={`0 0 ${size} ${size}`} className="w-full max-w-[200px] aspect-square overflow-visible" aria-hidden="true">
-        <defs>
-          <radialGradient id={`pl-${uid}`} cx="35%" cy="32%" r="75%">
-            <stop offset="0%" stopColor={c.light} />
-            <stop offset="45%" stopColor={c.mid} />
-            <stop offset="100%" stopColor={c.dark} />
-          </radialGradient>
-          <radialGradient id={`gl-${uid}`}>
-            <stop offset="0%" stopColor={info.completed ? GOLD : c.mid} stopOpacity={info.completed ? 0.55 : 0.18 + pct * 0.25} />
-            <stop offset="100%" stopColor={info.completed ? GOLD : c.mid} stopOpacity="0" />
-          </radialGradient>
-        </defs>
-
-        {/* Glow */}
-        <circle cx={cx} cy={cx} r={info.completed ? 70 : 58} fill={`url(#gl-${uid})`} />
-
-        {/* Orbit path */}
-        {moons.length > 0 && (
-          <circle cx={cx} cy={cx} r={orbitR} fill="none" stroke="rgba(148,163,184,0.25)" strokeWidth="1" strokeDasharray="2 5" />
-        )}
-
-        {/* Progress ring */}
-        <circle cx={cx} cy={cx} r={ringR} fill="none" stroke="rgba(148,163,184,0.15)" strokeWidth="3" />
-        <circle
-          cx={cx}
-          cy={cx}
-          r={ringR}
-          fill="none"
-          stroke={info.completed ? GOLD : c.ring}
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeDasharray={`${circ * pct} ${circ}`}
-          transform={`rotate(-90 ${cx} ${cx})`}
-          style={{ filter: info.completed ? "drop-shadow(0 0 6px rgba(251,191,36,0.9))" : undefined }}
-        />
-
-        {/* Planet */}
-        <circle
-          cx={cx}
-          cy={cx}
-          r={planetR}
-          fill={`url(#pl-${uid})`}
-          stroke={info.completed ? GOLD : "rgba(255,255,255,0.15)"}
-          strokeWidth={info.completed ? 1.5 : 1}
-          className="transition-transform duration-300 origin-center group-hover:scale-105"
-          style={{ transformBox: "fill-box" }}
-        />
-        <ellipse cx={cx - 9} cy={cx - 11} rx="9" ry="5" fill="white" opacity="0.18" transform={`rotate(-30 ${cx - 9} ${cx - 11})`} />
-
-        {/* Moons */}
-        {moons.length > 0 && (
-          <g
-            className="motion-safe:animate-[spin_var(--orbit-dur)_linear_infinite]"
-            style={{ transformOrigin: `${cx}px ${cx}px`, ["--orbit-dur" as string]: `${duration}s` } as React.CSSProperties}
-          >
-            {moons.map((m, i) => {
-              const angle = (i / moons.length) * Math.PI * 2 - Math.PI / 2;
-              const x = cx + orbitR * Math.cos(angle);
-              const y = cx + orbitR * Math.sin(angle);
-              const done = moonDone(m);
-              const p = Math.max(0, Math.min(100, m.progress || 0)) / 100;
-              return (
-                <g key={m.id}>
-                  <title data-no-translate>{m.title}</title>
-                  {done && <circle cx={x} cy={y} r="11" fill={GOLD} opacity="0.18" />}
-                  <circle
-                    cx={x}
-                    cy={y}
-                    r={done ? 6.5 : 5.5}
-                    fill={done ? "#fde68a" : "#cbd5e1"}
-                    fillOpacity={done ? 1 : 0.25 + p * 0.55}
-                    stroke={done ? GOLD : "rgba(203,213,225,0.7)"}
-                    strokeWidth="1"
-                  />
-                </g>
-              );
-            })}
-          </g>
-        )}
-      </svg>
-
-      <div className="mt-1 w-full px-1 text-center">
-        <div
-          className={`text-xs sm:text-sm font-semibold leading-snug line-clamp-2 ${
-            info.completed ? "text-amber-200" : "text-slate-100 group-hover:text-violet-100"
-          }`}
-        >
-          <span data-no-translate>{goal.title}</span>
-        </div>
-        <div className={`mt-0.5 text-[11px] font-mono ${info.completed ? "text-amber-300" : "text-slate-400"}`}>
-          {info.progress}%
-        </div>
-      </div>
-    </button>
-  );
 }
 
 function PlanetDetails({
