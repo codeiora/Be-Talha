@@ -52,7 +52,7 @@ import {
   getCurrentWeekNumber,
 } from "@/lib/milestoneData";
 import { normalizeOrbit, withDerived, freezeOrbit, monthIndex } from "@/lib/monthlyOrbits";
-import { readJSON, writeJSON, isArray, isObject } from "@/lib/safeStorage";
+import { readJSON, writeJSON, isArray, isObject, DATA_CHANGED_EVENT } from "@/lib/safeStorage";
 import { useTodayKey } from "@/hooks/useTodayKey";
 import { yearlyProgress } from "@/lib/yearlyConstellation";
 import { DailyHorizonDashboard } from "./tabs/DailyHorizonDashboard";
@@ -78,11 +78,26 @@ export function MilestonesContainer() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
 
+  // A "Done" in the notification panel saves straight to storage; pick it up here (Notification module)
+  useEffect(() => {
+    const onData = (e: Event) => {
+      if ((e as CustomEvent).detail?.key !== MILESTONES_STORAGE_KEY_TODAY) return;
+      const r = readJSON<TodaySparkGoal[]>(MILESTONES_STORAGE_KEY_TODAY, [], isArray);
+      if (r.status !== "ok") return;
+      tasksRef.current = r.value;
+      setTodayTasks(r.value);
+    };
+    window.addEventListener(DATA_CHANGED_EVENT, onData);
+    return () => window.removeEventListener(DATA_CHANGED_EVENT, onData);
+  }, []);
+
   // Open a section straight from a link, e.g. /milestones?section=yearly (used by the Constellation page)
   useEffect(() => {
     try {
       const section = new URLSearchParams(window.location.search).get("section");
-      if (section === "yearly") setActiveSection("yearly");
+      // any tab can be opened this way (the calendar and the notification panel link straight to one)
+      const allowed: MilestonePanelSection[] = ["overview", "daily", "daily_notes", "weekly", "monthly", "yearly", "murakaba_review", "starlight_vault"];
+      if (section && (allowed as string[]).includes(section)) setActiveSection(section as MilestonePanelSection);
     } catch {
       /* ignore */
     }

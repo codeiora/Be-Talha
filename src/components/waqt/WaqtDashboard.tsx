@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { useTodayKey } from "@/hooks/useTodayKey";
+import { DATA_CHANGED_EVENT } from "@/lib/safeStorage";
 import { motion, AnimatePresence } from "framer-motion";
 import { PrayerLocationBar } from "./PrayerLocationBar";
 import {
@@ -31,6 +32,7 @@ import {
   getOrCreateRecordForDate,
   parseDateKey,
   loadSalahRecords,
+  STORAGE_KEY_SALAH,
   saveAllSalahRecords,
 } from "@/lib/salahStorage";
 import { WaqtScheduleTab } from "./WaqtScheduleTab";
@@ -91,6 +93,18 @@ export function WaqtDashboard() {
     recordsRef.current = loaded;
     setRecords(loaded);
     setIsLoaded(true);
+  }, []);
+
+  // A "Prayed" tick in the notification panel saves straight to storage; pick it up here (Notification module)
+  useEffect(() => {
+    const onData = (e: Event) => {
+      if ((e as CustomEvent).detail?.key !== STORAGE_KEY_SALAH) return;
+      const fresh = loadSalahRecords();
+      recordsRef.current = fresh;
+      setRecords(fresh);
+    };
+    window.addEventListener(DATA_CHANGED_EVENT, onData);
+    return () => window.removeEventListener(DATA_CHANGED_EVENT, onData);
   }, []);
 
   // The device's date; moves to the new day by itself if the app stays open past midnight (C5)

@@ -56,6 +56,28 @@ export function readJSON<T>(key: string, fallback: T, validate?: (v: unknown) =>
   }
 }
 
+/**
+ * Read a key without side effects: no quarantine, no notice. For background readers
+ * (the notification checks run every half minute) that must never touch the data.
+ */
+export function peekJSON<T>(key: string, validate?: (v: unknown) => boolean): T | null {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw === null) return null;
+    const v = JSON.parse(raw);
+    if (validate && !validate(v)) return null;
+    return v as T;
+  } catch {
+    return null;
+  }
+}
+
+/** Tells open pages that a module's data changed somewhere else (e.g. a button in the notification panel). */
+export const DATA_CHANGED_EVENT = "betalha-data-changed";
+export function announceDataChange(key: string) {
+  emit(DATA_CHANGED_EVENT, { key });
+}
+
 /** Write one key as JSON. Returns false (and tells the user) when the browser refuses the save. */
 export function writeJSON(key: string, value: unknown): boolean {
   try {

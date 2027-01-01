@@ -3,6 +3,7 @@ import { fontVariables } from "@/config/fonts";
 import "./globals.css";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
 import { StorageNotice } from "@/components/ui/StorageNotice";
+import { NotificationProvider } from "@/components/notifications/NotificationProvider";
 
 export const metadata: Metadata = {
   title: "Be Talha • Digital Compass & Mirror",
@@ -34,8 +35,10 @@ export default function RootLayout({
         className="bg-cosmic-950 text-slate-100 antialiased selection:bg-cyan-500/20 selection:text-cyan-300"
       >
         <LanguageProvider>
-          {children}
-          <StorageNotice />
+          <NotificationProvider>
+            {children}
+            <StorageNotice />
+          </NotificationProvider>
         </LanguageProvider>
       </body>
     </html>

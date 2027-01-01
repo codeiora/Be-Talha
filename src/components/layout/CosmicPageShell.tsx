@@ -1,6 +1,7 @@
 "use client";
 
 import { LanguageToggle } from "@/i18n/LanguageProvider";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -144,6 +145,7 @@ export function CosmicPageShell({
         {/* Right: Actions */}
         <div className="flex items-center gap-2">
           <LanguageToggle />
+          <NotificationBell />
           {/* Main Cosmic Hub Menu Button */}
           <button
             onClick={() => setIsMenuOpen(true)}

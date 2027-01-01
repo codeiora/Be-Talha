@@ -26,7 +26,8 @@ function agoText(ts?: number): string {
   if (min < 60) return `${min} min ago`;
   const h = Math.round(min / 60);
   if (h < 24) return `${h} h ago`;
-  return `${Math.round(h / 24)} days ago`;
+  const d = Math.round(h / 24);
+  return d === 1 ? "1 day ago" : `${d} days ago`;
 }
 import { useLanguage } from "@/i18n/LanguageProvider";
 

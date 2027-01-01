@@ -1,6 +1,7 @@
 "use client";
 
 import { LanguageToggle } from "@/i18n/LanguageProvider";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import React, { useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
@@ -56,6 +57,7 @@ export function HeroSection({ onLock, onOpenMenu, onSelectModule }: HeroSectionP
         {/* Action Menubar */}
         <div className="flex items-center gap-2.5">
           <LanguageToggle />
+          <NotificationBell />
           {/* Main Cosmic Hub Menu Button */}
           <button
             onClick={onOpenMenu}
