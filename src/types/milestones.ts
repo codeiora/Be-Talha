@@ -15,7 +15,9 @@ export type MilestonePanelSection =
   | "starlight_vault"
   | "divine_constellation";
 
-export type GoalCategory = "deen" | "intellect" | "body" | "tazkiyah" | "other" | "crucible";
+export type BuiltInCategory = "deen" | "intellect" | "body" | "tazkiyah" | "other" | "crucible";
+/** A built-in category, or one the user added (id "cat-..."). Names and colours live in src/lib/milestoneCategories.ts. */
+export type GoalCategory = BuiltInCategory | (string & {});
 
 export type PriorityLevel = "high" | "normal" | "low";
 
@@ -27,64 +29,14 @@ export interface CategoryMeta {
   bgLight: string;
   borderColor: string;
   dotColor: string;
+  /** colours for drawings (planets, stars) */
+  hex: string;
+  light: string;
+  dark: string;
+  ring: string;
+  /** removed by the user: still shown on old items, not offered for new ones */
+  deleted: boolean;
 }
-
-export const CATEGORY_MAP: Record<GoalCategory, CategoryMeta> = {
-  deen: {
-    id: "deen",
-    label: "Deen & Hifz",
-    bengaliLabel: "Deen & Hifz",
-    color: "text-amber-300",
-    bgLight: "bg-amber-500/15",
-    borderColor: "border-amber-400/30",
-    dotColor: "bg-amber-400",
-  },
-  intellect: {
-    id: "intellect",
-    label: "Intellect & Craft",
-    bengaliLabel: "Intellect & Craft",
-    color: "text-cyan-300",
-    bgLight: "bg-cyan-500/15",
-    borderColor: "border-cyan-400/30",
-    dotColor: "bg-cyan-400",
-  },
-  body: {
-    id: "body",
-    label: "Body & Armor",
-    bengaliLabel: "Body & Armor",
-    color: "text-emerald-300",
-    bgLight: "bg-emerald-500/15",
-    borderColor: "border-emerald-400/30",
-    dotColor: "bg-emerald-400",
-  },
-  tazkiyah: {
-    id: "tazkiyah",
-    label: "Tazkiyah & Soul",
-    bengaliLabel: "Tazkiyah & Soul",
-    color: "text-rose-300",
-    bgLight: "bg-rose-500/15",
-    borderColor: "border-rose-400/30",
-    dotColor: "bg-rose-400",
-  },
-  crucible: {
-    id: "crucible",
-    label: "Tazkiyah & Soul",
-    bengaliLabel: "Tazkiyah & Soul",
-    color: "text-rose-300",
-    bgLight: "bg-rose-500/15",
-    borderColor: "border-rose-400/30",
-    dotColor: "bg-rose-400",
-  },
-  other: {
-    id: "other",
-    label: "Personal & Life",
-    bengaliLabel: "Personal & Life",
-    color: "text-violet-300",
-    bgLight: "bg-violet-500/15",
-    borderColor: "border-violet-400/30",
-    dotColor: "bg-violet-400",
-  },
-};
 
 export interface SubTask {
   id: string;

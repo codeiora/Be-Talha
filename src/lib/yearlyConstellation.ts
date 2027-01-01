@@ -1,4 +1,5 @@
-import { YearlyHorizonGoal, MonthlyOrbitGoal, GoalCategory, CATEGORY_MAP } from "@/types/milestones";
+import { YearlyHorizonGoal, MonthlyOrbitGoal, GoalCategory } from "@/types/milestones";
+import { categoryMeta } from "@/lib/milestoneCategories";
 import { ConstellationMilestone, ConstellationConnection, WingSection } from "@/types/constellation";
 import { readJSON, isArray } from "@/lib/safeStorage";
 import {
@@ -100,15 +101,6 @@ const WING_LABELS: Record<WingSection, string> = {
   apex: "Beacon of Dawn",
 };
 
-const CATEGORY_COLORS: Record<GoalCategory, string> = {
-  deen: "#fbbf24",
-  tazkiyah: "#fb7185",
-  crucible: "#fb7185",
-  intellect: "#38bdf8",
-  body: "#34d399",
-  other: "#a78bfa",
-};
-
 // Path each wing grows along, from the body of the bird out to the wing tip
 const LEFT_PATH = [
   { x: 36, y: 66 },
@@ -177,7 +169,7 @@ export function buildYearlyConstellation(goals: YearlyHorizonGoal[], orbits: Mon
 
   const toStar = (g: YearlyHorizonGoal, wing: WingSection, pos: { x: number; y: number }): ConstellationMilestone => {
     const info = yearlyProgress(g, orbits);
-    const cat = CATEGORY_MAP[g.category] || CATEGORY_MAP.other;
+    const cat = categoryMeta(g.category);
     return {
       id: g.id,
       title: g.title,
@@ -190,7 +182,7 @@ export function buildYearlyConstellation(goals: YearlyHorizonGoal[], orbits: Mon
       y: pos.y,
       completed: info.completed,
       magnitude: wing === "anchor" ? 4 : 3,
-      color: CATEGORY_COLORS[g.category] || "#38bdf8",
+      color: cat.ring,
       targetHorizon: g.pillar || String(g.year),
       progress: info.progress,
       year: g.year,

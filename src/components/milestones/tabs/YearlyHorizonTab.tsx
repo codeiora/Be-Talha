@@ -6,10 +6,11 @@ import {
   YearlyHorizonGoal,
   MonthlyOrbitGoal,
   GoalCategory,
-  CATEGORY_MAP,
 } from "@/types/milestones";
 import { Star, Sparkles, Plus, Pencil, Trash2, X, Check, Orbit, CircleDot } from "lucide-react";
 import { yearlyProgress } from "@/lib/yearlyConstellation";
+import { EditCategoriesButton } from "@/components/milestones/modals/CategoryManagerModal";
+import { useMilestoneCategories, categoryMeta } from "@/lib/milestoneCategories";
 
 export interface YearlyGoalInput {
   title: string;
@@ -30,7 +31,6 @@ interface YearlyHorizonTabProps {
 }
 
 // Categories offered for a yearly pillar (the Crucible is a monthly-review state, not a pillar)
-const PILLAR_CATEGORIES: GoalCategory[] = ["deen", "tazkiyah", "intellect", "body", "other"];
 
 interface FormState {
   title: string;
@@ -59,6 +59,7 @@ export function YearlyHorizonTab({
   onUpdateYearly,
   onDeleteYearly,
 }: YearlyHorizonTabProps) {
+  const cats = useMilestoneCategories();
   const canEdit = Boolean(onAddYearly || onUpdateYearly);
   const [formMode, setFormMode] = useState<string>("closed"); // "closed" | "add" | goal id
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
@@ -117,7 +118,7 @@ export function YearlyHorizonTab({
       title,
       vision: form.vision.trim(),
       category: form.category,
-      pillar: form.pillar.trim() || CATEGORY_MAP[form.category].label,
+      pillar: form.pillar.trim() || cats.meta(form.category).label,
       progress: Math.max(0, Math.min(100, Math.round(form.progress))),
       completed: form.completed,
       linkedOrbitIds: form.linkedOrbitIds,
@@ -189,15 +190,18 @@ export function YearlyHorizonTab({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
         <div>
-          <label className="text-[11px] font-subheading text-slate-400 block mb-1">Category</label>
+          <label className="text-[11px] font-subheading text-slate-400 mb-1 flex items-center justify-between gap-1">
+                  <span>Category</span>
+                  <EditCategoriesButton className="!px-1.5 !py-0" />
+                </label>
           <select
             value={form.category}
             onChange={(e) => setForm((f) => ({ ...f, category: e.target.value as GoalCategory }))}
             className="w-full bg-slate-900 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs font-subheading text-slate-200 focus:outline-none focus:border-violet-400"
           >
-            {PILLAR_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {CATEGORY_MAP[c].label}
+            {cats.active.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}
               </option>
             ))}
           </select>
@@ -206,7 +210,7 @@ export function YearlyHorizonTab({
           <label className="text-[11px] font-subheading text-slate-400 block mb-1">Pillar name (optional)</label>
           <input
             type="text"
-            placeholder={CATEGORY_MAP[form.category].label}
+            placeholder={cats.meta(form.category).label}
             value={form.pillar}
             onChange={(e) => setForm((f) => ({ ...f, pillar: e.target.value }))}
             className="w-full bg-slate-900 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs font-subheading text-slate-200 placeholder-slate-500 focus:outline-none focus:border-violet-400"
@@ -417,15 +421,6 @@ export function YearlyHorizonTab({
 
 // ---- Planets & orbits -------------------------------------------------------
 
-const PLANET_COLORS: Record<GoalCategory, { light: string; mid: string; dark: string; ring: string }> = {
-  deen: { light: "#fde68a", mid: "#f59e0b", dark: "#78350f", ring: "#fbbf24" },
-  tazkiyah: { light: "#fecdd3", mid: "#fb7185", dark: "#881337", ring: "#fb7185" },
-  crucible: { light: "#fecdd3", mid: "#fb7185", dark: "#881337", ring: "#fb7185" },
-  intellect: { light: "#a5f3fc", mid: "#22d3ee", dark: "#164e63", ring: "#38bdf8" },
-  body: { light: "#a7f3d0", mid: "#34d399", dark: "#064e3b", ring: "#34d399" },
-  other: { light: "#ddd6fe", mid: "#a78bfa", dark: "#4c1d95", ring: "#a78bfa" },
-};
-
 const GOLD = "#fbbf24";
 
 function moonDone(o: MonthlyOrbitGoal) {
@@ -445,7 +440,8 @@ function PlanetSystem({
   selected: boolean;
   onSelect: () => void;
 }) {
-  const c = PLANET_COLORS[goal.category] || PLANET_COLORS.other;
+  const m = categoryMeta(goal.category);
+  const c = { light: m.light, mid: m.hex, dark: m.dark, ring: m.ring };
   const uid = goal.id.replace(/[^a-zA-Z0-9_-]/g, "");
   const size = 200;
   const cx = size / 2;
@@ -581,7 +577,7 @@ function PlanetDetails({
   onDelete?: () => void;
   onCancelDelete: () => void;
 }) {
-  const catMeta = CATEGORY_MAP[goal.category] || CATEGORY_MAP.other;
+  const catMeta = categoryMeta(goal.category);
   const panelRef = useRef<HTMLDivElement>(null);
   // Bring the details into view (on a phone the planet can be far above them)
   useEffect(() => {

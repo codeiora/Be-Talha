@@ -31,7 +31,6 @@ import {
   TodaySparkGoal,
   GoalCategory,
   PriorityLevel,
-  CATEGORY_MAP,
   WeeklySprintGoal,
   SubTask,
 } from "@/types/milestones";
@@ -50,6 +49,8 @@ import { DeepWorkOrbitModal } from "../modals/DeepWorkOrbitModal";
 import { SupernovaRewardOverlay } from "../modals/SupernovaRewardOverlay";
 import { ManageBlueprintModal } from "../modals/ManageBlueprintModal";
 import { readJSON, writeJSON, isArray } from "@/lib/safeStorage";
+import { EditCategoriesButton } from "@/components/milestones/modals/CategoryManagerModal";
+import { useMilestoneCategories } from "@/lib/milestoneCategories";
 
 interface TodaySparksTabProps {
   tasks: TodaySparkGoal[];
@@ -63,6 +64,8 @@ interface TodaySparksTabProps {
   onAddTasks?: (list: Omit<TodaySparkGoal, "id" | "createdAt" | "dateKey">[]) => void;
 }
 
+const TIME_PRESETS = [15, 25, 45, 60, 90];
+
 export function TodaySparksTab({
   tasks,
   weeklyGoals,
@@ -74,12 +77,14 @@ export function TodaySparksTab({
   onReorderTasks,
   onAddTasks,
 }: TodaySparksTabProps) {
+  const cats = useMilestoneCategories();
   // Input bar state
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<GoalCategory>("deen");
   const [priority, setPriority] = useState<PriorityLevel>("high");
   const [points, setPoints] = useState<number>(15);
   const [estimatedMinutes, setEstimatedMinutes] = useState<number>(25);
+  const [customMinutes, setCustomMinutes] = useState("");
   const [linkedWeeklyGoalId, setLinkedWeeklyGoalId] = useState<string>("");
   const [filter, setFilter] = useState<"all" | "pending" | "completed">("all");
   const [isInputExpanded, setIsInputExpanded] = useState(false);
@@ -304,7 +309,7 @@ export function TodaySparksTab({
 
   // Helper to render structured 2-line task row: Line 1 for full title & actions, Line 2 for badges
   const renderTaskCardContent = (task: TodaySparkGoal, isDragEnabled: boolean = false) => {
-    const catMeta = CATEGORY_MAP[task.category] || CATEGORY_MAP.other;
+    const catMeta = cats.meta(task.category);
     const linkedWeekly = weeklyGoals.find((w) => w.id === task.linkedWeeklyGoalId);
     const decay = getTaskDecayInfo(task);
     const isSubtasksOpen = !!expandedSubtasks[task.id];
@@ -726,8 +731,8 @@ export function TodaySparksTab({
             {/* Category Selector with Tazkiyah */}
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] font-badge text-slate-400 uppercase mr-1">Category:</span>
-              {(["deen", "intellect", "body", "tazkiyah", "other"] as GoalCategory[]).map((catKey) => {
-                const meta = CATEGORY_MAP[catKey];
+              {cats.active.map((meta) => {
+                const catKey = meta.id;
                 const isSelected = category === catKey;
                 return (
                   <button
@@ -745,6 +750,7 @@ export function TodaySparksTab({
                   </button>
                 );
               })}
+              <EditCategoriesButton />
             </div>
 
             {/* Time Duration, Priority & Points Controls */}
@@ -754,11 +760,14 @@ export function TodaySparksTab({
                 <span className="px-2 text-[10px] text-cyan-400 font-badge flex items-center gap-1">
                   <Clock className="w-3 h-3" /> Time:
                 </span>
-                {[15, 25, 45, 60, 90].map((mins) => (
+                {TIME_PRESETS.map((mins) => (
                   <button
                     key={mins}
                     type="button"
-                    onClick={() => setEstimatedMinutes(mins)}
+                    onClick={() => {
+                      setEstimatedMinutes(mins);
+                      setCustomMinutes("");
+                    }}
                     className={`px-2 py-1 rounded-lg transition ${
                       estimatedMinutes === mins
                         ? "bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-400/40"
@@ -768,6 +777,30 @@ export function TodaySparksTab({
                     {mins}m
                   </button>
                 ))}
+                {/* own number of minutes, next to the presets */}
+                <label className="flex items-center gap-0.5 pl-1 pr-1.5 border-l border-white/10 ml-0.5" title="Your own minutes">
+                  <input
+                    type="number"
+                    min={1}
+                    max={720}
+                    inputMode="numeric"
+                    value={customMinutes}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setCustomMinutes(v);
+                      const n = Math.round(Number(v));
+                      if (v.trim() && n >= 1 && n <= 720) setEstimatedMinutes(n);
+                      else if (!v.trim()) setEstimatedMinutes(25); // empty box: back to the usual 25
+                    }}
+                    placeholder="Own"
+                    aria-label="Your own minutes"
+                    className={`w-12 bg-transparent text-center rounded-md py-0.5 focus:outline-none placeholder:text-slate-500 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${
+                      !TIME_PRESETS.includes(estimatedMinutes) && customMinutes.trim()
+                        ? "bg-cyan-500/20 text-cyan-300 font-bold ring-1 ring-cyan-400/40"
+                        : "text-slate-300"
+                    }`}
+                  />
+                </label>
               </div>
 
               {/* Priority */}
@@ -835,7 +868,7 @@ export function TodaySparksTab({
                 <option value="">-- Standalone spark (no sprint link) --</option>
                 {weeklyGoals.map((w) => (
                   <option data-no-translate key={w.id} value={w.id}>
-                    [{CATEGORY_MAP[w.category]?.label || w.category}] {w.title}
+                    {`[${cats.meta(w.category).label}] ${w.title}`}
                   </option>
                 ))}
               </select>

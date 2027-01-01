@@ -17,7 +17,8 @@ import {
   Maximize2,
   Plus,
 } from "lucide-react";
-import { TodaySparkGoal, SubTask, CATEGORY_MAP } from "@/types/milestones";
+import { TodaySparkGoal, SubTask } from "@/types/milestones";
+import { categoryMeta } from "@/lib/milestoneCategories";
 import { playMilestoneChime } from "@/lib/milestoneData";
 
 interface DeepWorkOrbitModalProps {
@@ -91,7 +92,7 @@ export function DeepWorkOrbitModal({
   const progressRatio = totalSeconds > 0 ? (totalSeconds - secondsRemaining) / totalSeconds : 0;
   const strokeDashoffset = 565.48 * (1 - progressRatio);
 
-  const catMeta = CATEGORY_MAP[task.category] || CATEGORY_MAP.other;
+  const catMeta = categoryMeta(task.category);
 
   const setPreset = (mins: number) => {
     const sec = mins * 60;

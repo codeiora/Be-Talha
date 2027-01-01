@@ -25,6 +25,8 @@ import {
   PriorityLevel,
 } from "@/types/milestones";
 import { getTodayDateKey, todaySparkStats } from "@/lib/milestoneData";
+import { useMilestoneCategories } from "@/lib/milestoneCategories";
+import { EditCategoriesButton } from "@/components/milestones/modals/CategoryManagerModal";
 
 interface DailyHorizonDashboardProps {
   tasks: TodaySparkGoal[];
@@ -47,6 +49,7 @@ export function DailyHorizonDashboard({
   onNavigateToWeekly,
   onNavigateToDaily,
 }: DailyHorizonDashboardProps) {
+  const cats = useMilestoneCategories();
   // Input states for new spark
   const [newTitle, setNewTitle] = useState("");
   const [newCategory, setNewCategory] = useState<GoalCategory>("deen");
@@ -878,17 +881,20 @@ export function DailyHorizonDashboard({
 
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div>
-                  <label className="text-[11px] font-subheading text-slate-400 block mb-1">Category</label>
+                  <label className="text-[11px] font-subheading text-slate-400 mb-1 flex items-center justify-between gap-1">
+                    <span>Category</span>
+                    <EditCategoriesButton className="!px-1.5 !py-0" />
+                  </label>
                   <select
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value as GoalCategory)}
                     className="w-full bg-slate-900 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs font-subheading text-slate-200 focus:outline-none focus:border-amber-400"
                   >
-                    <option value="deen">Deen &amp; Hifz</option>
-                    <option value="intellect">Intellect &amp; Craft</option>
-                    <option value="body">Body &amp; Armor</option>
-                    <option value="tazkiyah">Tazkiyah &amp; Soul</option>
-                    <option value="other">Personal</option>
+                    {cats.active.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
 

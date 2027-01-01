@@ -4,7 +4,8 @@ import React, { useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, Star, Flame, Trophy, X } from "lucide-react";
 import confetti from "canvas-confetti";
-import { TodaySparkGoal, CATEGORY_MAP } from "@/types/milestones";
+import { TodaySparkGoal } from "@/types/milestones";
+import { categoryMeta } from "@/lib/milestoneCategories";
 
 interface SupernovaRewardOverlayProps {
   task: TodaySparkGoal | null;
@@ -73,7 +74,7 @@ export function SupernovaRewardOverlay({
 
   if (!task) return null;
 
-  const catMeta = CATEGORY_MAP[task.category] || CATEGORY_MAP.other;
+  const catMeta = categoryMeta(task.category);
 
   return (
     <AnimatePresence>

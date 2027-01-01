@@ -2,8 +2,10 @@
 
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { WeeklySprintGoal, MonthlyOrbitGoal, CATEGORY_MAP, GoalCategory } from "@/types/milestones";
+import { WeeklySprintGoal, MonthlyOrbitGoal, GoalCategory } from "@/types/milestones";
+import { EditCategoriesButton } from "@/components/milestones/modals/CategoryManagerModal";
 import { Layers, Sparkles, ArrowRight, Calendar, Check, Link2, Orbit, Plus, Trash2, X } from "lucide-react";
+import { useMilestoneCategories } from "@/lib/milestoneCategories";
 
 interface WeeklySprintsTabProps {
   weeklyGoals: WeeklySprintGoal[];
@@ -24,6 +26,7 @@ export function WeeklySprintsTab({
   onDeleteSprint,
   onNavigateToToday,
 }: WeeklySprintsTabProps) {
+  const cats = useMilestoneCategories();
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [newTitle, setNewTitle] = useState("");
@@ -128,15 +131,18 @@ export function WeeklySprintsTab({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
               <div>
-                <label className="text-[11px] font-subheading text-slate-400 block mb-1">Category</label>
+                <label className="text-[11px] font-subheading text-slate-400 mb-1 flex items-center justify-between gap-1">
+                  <span>Category</span>
+                  <EditCategoriesButton className="!px-1.5 !py-0" />
+                </label>
                 <select
                   value={newCategory}
                   onChange={(e) => setNewCategory(e.target.value as GoalCategory)}
                   className="w-full bg-slate-900 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs font-subheading text-slate-200 focus:outline-none focus:border-amber-400"
                 >
-                  {(Object.keys(CATEGORY_MAP) as GoalCategory[]).map((c) => (
-                    <option key={c} value={c}>
-                      {CATEGORY_MAP[c].label}
+                  {cats.active.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.label}
                     </option>
                   ))}
                 </select>
@@ -200,7 +206,7 @@ export function WeeklySprintsTab({
         )}
 
         {weeklyGoals.map((goal) => {
-          const catMeta = CATEGORY_MAP[goal.category] || CATEGORY_MAP.other;
+          const catMeta = cats.meta(goal.category);
           const shownProgress = goal.completed ? 100 : goal.progress;
           const linkedOrbit = monthlyOrbits.find((o) => o.id === goal.linkedMonthlyGoalId);
           return (

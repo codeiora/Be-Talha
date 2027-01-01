@@ -20,7 +20,6 @@ import {
   WeeklySprintGoal,
   MonthlyOrbitGoal,
   YearlyHorizonGoal,
-  CATEGORY_MAP,
   GoalCategory,
 } from "@/types/milestones";
 import {
@@ -30,6 +29,7 @@ import {
   MILESTONES_STORAGE_KEY_ARCHIVED_COUNT,
   earnedXP,
 } from "@/lib/milestoneData";
+import { useMilestoneCategories } from "@/lib/milestoneCategories";
 
 interface StarlightVaultTabProps {
   tasks: TodaySparkGoal[];
@@ -44,6 +44,7 @@ export function StarlightVaultTab({
   monthlyGoals,
   yearlyGoals,
 }: StarlightVaultTabProps) {
+  const cats = useMilestoneCategories();
   // Load archived stats if any (persisted from 7-day auto-cleanups)
   let archivedXP = 0;
   let archivedMinutes = 0;
@@ -69,20 +70,10 @@ export function StarlightVaultTab({
   const currentLevelProgress = grandTotalXP % 100;
 
   // Category breakdown of completed tasks
-  const categoryCount: Record<GoalCategory, number> = {
-    deen: 0,
-    intellect: 0,
-    body: 0,
-    tazkiyah: 0,
-    crucible: 0,
-    other: 0,
-  };
-
+  // every category counts on its own (Crucible is no longer folded into Tazkiyah)
+  const categoryCount: Record<string, number> = {};
   completedTasks.forEach((t) => {
-    const cat = t.category === "crucible" ? "tazkiyah" : t.category;
-    if (categoryCount[cat] !== undefined) {
-      categoryCount[cat] += 1;
-    }
+    categoryCount[t.category] = (categoryCount[t.category] || 0) + 1;
   });
 
   // ========================================================
@@ -109,22 +100,18 @@ export function StarlightVaultTab({
   }
 
   // Domain Time Breakdown (Minutes spent per category)
-  const categoryMinutes: Record<GoalCategory, number> = {
-    deen: 0,
-    intellect: 0,
-    body: 0,
-    tazkiyah: 0,
-    crucible: 0,
-    other: 0,
-  };
-
+  const categoryMinutes: Record<string, number> = {};
   tasks.forEach((t) => {
-    const cat = t.category === "crucible" ? "tazkiyah" : t.category;
-    const mins = t.actualMinutes || t.estimatedMinutes || 25;
-    if (categoryMinutes[cat] !== undefined) {
-      categoryMinutes[cat] += mins;
-    }
+    categoryMinutes[t.category] = (categoryMinutes[t.category] || 0) + (t.actualMinutes || t.estimatedMinutes || 25);
   });
+
+  // categories to list: every active one, plus any removed one that still has work in it
+  const shownCategories = [
+    ...cats.active,
+    ...Array.from(new Set(tasks.map((t) => t.category)))
+      .filter((id) => !cats.active.some((m) => m.id === id))
+      .map((id) => cats.meta(id)),
+  ];
 
   return (
     <div className="space-y-6">
@@ -268,8 +255,8 @@ export function StarlightVaultTab({
           </div>
 
           <div className="space-y-2.5">
-            {(["deen", "intellect", "body", "tazkiyah", "other"] as GoalCategory[]).map((catKey) => {
-              const meta = CATEGORY_MAP[catKey];
+            {shownCategories.map((meta) => {
+              const catKey = meta.id;
               const mins = categoryMinutes[catKey] || 0;
               const percent = totalEstimatedMinutes > 0 ? Math.round((mins / totalEstimatedMinutes) * 100) : 0;
 
@@ -353,8 +340,8 @@ export function StarlightVaultTab({
         </div>
 
         <div className="space-y-3">
-          {(["deen", "intellect", "body", "tazkiyah", "other"] as GoalCategory[]).map((catKey) => {
-            const meta = CATEGORY_MAP[catKey];
+          {shownCategories.map((meta) => {
+            const catKey = meta.id;
             const count = categoryCount[catKey] || 0;
             return (
               <div key={catKey} className="space-y-1">

@@ -18,7 +18,9 @@ import {
   BlueprintSparkItem,
   DEFAULT_DAILY_BLUEPRINT,
 } from "@/lib/milestoneData";
-import { GoalCategory, PriorityLevel, CATEGORY_MAP } from "@/types/milestones";
+import { GoalCategory, PriorityLevel } from "@/types/milestones";
+import { EditCategoriesButton } from "./CategoryManagerModal";
+import { useMilestoneCategories } from "@/lib/milestoneCategories";
 
 interface ManageBlueprintModalProps {
   isOpen: boolean;
@@ -36,6 +38,7 @@ export function ManageBlueprintModal({
   onSaveBlueprint,
   status = "ready",
 }: ManageBlueprintModalProps) {
+  const cats = useMilestoneCategories();
   const [items, setItems] = useState<BlueprintSparkItem[]>(blueprint);
   const [newTitle, setNewTitle] = useState("");
   const [newCategory, setNewCategory] = useState<GoalCategory>("deen");
@@ -142,10 +145,10 @@ export function ManageBlueprintModal({
 
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
               {/* Category */}
-              <div className="flex items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1">
                 <span className="text-[11px] text-slate-400 mr-1">Domain:</span>
-                {(["deen", "intellect", "body", "tazkiyah", "other"] as GoalCategory[]).map((catKey) => {
-                  const meta = CATEGORY_MAP[catKey];
+                {cats.active.map((meta) => {
+                  const catKey = meta.id;
                   return (
                     <button
                       key={catKey}
@@ -161,6 +164,7 @@ export function ManageBlueprintModal({
                     </button>
                   );
                 })}
+                <EditCategoriesButton />
               </div>
 
               {/* Time & Points */}
@@ -215,7 +219,7 @@ export function ManageBlueprintModal({
 
             <div className="space-y-1.5 max-h-60 overflow-y-auto pr-1">
               {items.map((item) => {
-                const catMeta = CATEGORY_MAP[item.category] || CATEGORY_MAP.other;
+                const catMeta = cats.meta(item.category);
                 return (
                   <div
                     key={item.id}
